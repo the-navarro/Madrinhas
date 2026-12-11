@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Provador de Maquiagem</title>
+<meta name="claude:search" content="Provador virtual de maquiagem em português. A pessoa envia uma selfie, o rosto é reconhecido no próprio aparelho e ela escolhe sombra, delineador, rímel, blush, batom, iluminador e contorno, ou um visual pronto, e compara com o antes.">
+<style>
+:root{--bg:#f7f3f1;--card:#fff;--tx:#241c24;--mu:#6f626c;--ac:#1d2a5b;--ln:#e5dcda}
+@media(prefers-color-scheme:dark){:root{--bg:#151119;--card:#201a26;--tx:#f3edf1;--mu:#b3a7b4;--ac:#aab8f0;--ln:#3a3141}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+main{max-width:560px;margin:auto;height:100%;height:100dvh;display:flex;flex-direction:column}
+button,label.btn{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:99px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.on{background:var(--ac)!important;color:var(--bg)!important;border-color:var(--ac)!important}
+button:disabled{opacity:.4}button:focus-visible,label:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body class="locked"><main>
+<style>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px}header b{font:600 17px Georgia,serif}header button{padding:6px 20px;font-weight:700;font-size:14px}input[type=file]{display:none}
+#bar{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:6px;padding:7px 10px 0}#bar button{padding:7px 2px;font-size:13px;font-weight:600}
+#mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--ln);border-radius:99px;padding:3px}#mode button{border:0;font-weight:700;font-size:14px;padding:8px 4px}
+#stage{position:relative;flex:0 0 37%;min-height:180px;margin:0 10px;background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+canvas#view{width:100%;height:100%;object-fit:contain;display:none;touch-action:none}
+#empty{text-align:center;padding:16px}h1{font:600 20px/1.2 Georgia,serif;margin:0 0 8px}#empty p{color:var(--mu);margin:0 0 10px}
+#stage>button{position:absolute;top:8px;padding:5px 11px;font-size:13px;user-select:none;-webkit-user-select:none}
+#full{left:8px}#before{right:8px}body:not(.ready) #stage>button{display:none}
+#msg{position:absolute;left:8px;right:8px;bottom:8px;background:#000c;color:#fff;border-radius:10px;padding:8px;text-align:center;display:none;font-size:13px}
+#stage>#done{top:auto;bottom:52px}
+nav{padding:7px 10px 0}#groups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:7px}#groups button{font-weight:600;padding:8px 2px;font-size:14px}
+#tabs{padding:8px 0 0}#tabs button{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px}
+#tabs i{width:10px;height:10px;border-radius:50%;border:1px solid #fff9}
+#pane{flex:1;min-height:0;overflow-y:auto;margin-top:8px;padding:10px 12px 24px;background:var(--card);border-top:1px solid var(--ln);border-radius:18px 18px 0 0}</style>
+<header><b>Provador de Maquiagem</b><button id="fav" class="on">Salvar</button></header>
+<div id="stage"><div id="empty"><h1>Provador de Maquiagem</h1><p>Primeiro faço a sua colorimetria, depois você testa a maquiagem.<br>Envie uma foto de frente, com boa luz.<br>Ela fica só no seu aparelho.</p><label class="btn on">Escolher foto<input type="file" accept="image/*" class="file"></label></div><canvas id="view"></canvas><button id="full">Foto inteira</button><button id="before">Segure: antes</button><button id="done" class="on" hidden>Concluir ajuste</button><div id="msg"></div></div>
+<div id="bar"><button id="undo" disabled>↶ Desfazer</button><button id="redo" disabled>↷ Refazer</button><button id="clear" disabled>✕ Tirar maquiagem</button></div>
+<nav><div id="mode"><button id="mReady">Visuais prontos</button><button id="mMine">Montar a minha</button></div><div id="groups"></div><div class="row" id="tabs"></div></nav>
+<style>h3{font-size:12px;color:var(--mu);margin:8px 0 4px;font-weight:600}
+#lookTop{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#lookTop .card{width:auto;min-width:0;font-weight:700;justify-content:flex-start}#lookTop .card[data-n="Sem maquiagem"]{border:2px dashed var(--ac)}
+.lead{font-size:14px;font-weight:700;margin:0 0 6px}.build{width:100%;margin-top:10px;padding:11px;border:2px solid var(--ac);font-weight:700;white-space:normal}.build small{display:block;font-weight:400;color:var(--mu);font-size:12px}
+#looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.card{flex:none;width:88px;padding:4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;white-space:normal;line-height:1.2}
+#looks .card{width:auto}.card canvas{width:100%;height:auto;border-radius:10px;background:var(--ln);min-height:60px}
+.card.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}#styles{padding:2px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:10px;margin-top:6px;white-space:normal;font-size:13px}
+.item i{flex:none;width:18px;height:18px;border-radius:50%;border:1px solid var(--ln)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}#title{font-weight:600}#remove{padding:4px 12px;font-size:13px}
+#note{font-size:12px;color:var(--mu);margin-top:4px}
+.amt{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12px;color:var(--mu)}.amt span{width:112px}input[type=range]{flex:1;min-width:0;height:30px;accent-color:var(--ac)}
+#colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px 4px}
+#colors h4{grid-column:1/-1;margin:8px 0 0;font-size:12px}
+.sw{position:relative;border:0!important;background:none!important;color:var(--tx)!important;padding:3px 0;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font:11px/1.15 system-ui,sans-serif;white-space:normal;text-align:center;cursor:pointer}
+.sw b{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 1px var(--ln);display:flex;align-items:center;justify-content:center;font-weight:400}
+.sw b.any{background:conic-gradient(#e33,#ec3,#3b6,#36c,#93c,#e33)}
+.sw.sel b{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ac)}.sw.sel{font-weight:700}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%}</style>
+<div id="pane">
+<section id="pLooks"><p class="lead" id="lead">Para a sua cartela</p><div id="lookTop"></div><button class="build" id="build">Montar a minha maquiagem →<small>Comece do zero ou mude qualquer visual: olhos, boca e pele</small></button><div id="mineBox" hidden><h3>Meus estilos salvos</h3><div class="row" id="mine"></div></div><h3>Outros visuais prontos</h3><div id="looks"></div><div id="sumbox" hidden><h3>Minha maquiagem (toque para ajustar)</h3><div id="summary"></div></div>
+<div class="actions"><button id="analysis">Minha colorimetria</button><button id="adj">Ajustar encaixe</button><label class="btn">Trocar foto<input type="file" accept="image/*" class="file"></label></div></section>
+<section id="pEdit" hidden><div class="head"><span id="title"></span><button id="remove">Remover</button></div><div id="note"></div>
+<label class="amt"><span>Intensidade <b id="pct"></b></span><input type="range" id="amt" min="0" max="100"></label>
+<h3 id="hs">Estilo</h3><div class="row" id="styles"></div><h3 id="hc">Cor</h3><div id="colors"></div></section>
+</div></main>
+<style>.wide{width:100%;margin-top:8px;padding:12px;font-weight:700}.wide .mu{font-weight:400;margin:2px 0 0}
+@media(max-height:700px){#stage{flex-basis:32%;min-height:160px}}body.locked header,body.locked #bar,body.locked nav,body.locked #pane{display:none}body.locked #stage{flex:1;margin:10px}body.locked #stage>button,body.locked canvas#view{display:none!important}body.locked #empty{display:block!important}
+.me{display:block;width:46%;max-width:220px;height:auto;margin:6px auto;border-radius:18px;border:3px solid var(--ac)}.fav{display:flex;flex-direction:column;gap:4px}.del{font-size:11px;padding:3px 6px}
+#sheet{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;max-width:560px;margin:auto}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--ln)}.bar b{font:600 18px Georgia,serif}
+#sheetBody{flex:1;overflow-y:auto;padding:8px 14px 24px}.mu{color:var(--mu);font-size:13px;margin:6px 0}
+.tones{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}.tone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;font-size:11px;line-height:1.2}
+.tone i{width:50px;height:50px;border-radius:14px;border:1px solid var(--ln)}.tone small{color:var(--mu)}
+.tones.three{grid-template-columns:repeat(3,1fr)}button.tone{border-radius:14px;padding:8px 4px;white-space:normal}button.tone.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}button.tone span{font-weight:700;font-size:12px}
+.fix .chips button{display:flex;align-items:center;gap:6px}.fix .chips i{width:14px;height:14px;border-radius:50%;border:1px solid var(--ln)}
+.traits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.traits div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:8px;text-align:center}
+.traits small{display:block;color:var(--mu);font-size:11px}
+.season{background:var(--card);border:2px solid var(--ac);border-radius:16px;padding:12px;margin-top:10px}.season h2{font:600 24px Georgia,serif;margin:2px 0}.season small{display:block;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{font-size:12px;padding:5px 10px}
+.cta{display:block;width:100%;padding:13px;font-weight:700;margin-top:14px;position:sticky;bottom:0}
+.collage,img.full{display:block;width:100%;height:auto;border-radius:12px;margin-top:8px}</style>
+<div id="sheet" role="dialog" aria-modal="true" hidden><div class="bar"><b id="sheetTitle"></b><label class="btn" id="sheetPhoto" hidden>Trocar foto<input type="file" accept="image/*" class="file"></label><button id="sheetClose">Fechar</button></div><div id="sheetBody"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js" crossorigin="anonymous"></script>
+<script>
+const $=s=>document.querySelector(s);
+const has=()=>liner.some(Boolean);
+const CATS={
+ sombra:{t:'Sombra',st:['Suave', 'Esfumado', 'Glitter', 'Côncavo marcado','Halo','Alongado'],c:[["Marfim", "#E8D3C0"], ["Baunilha", "#EFDDB8"], ["Champanhe", "#C9A184"], ["Areia", "#C4A08A"], ["Bege rosado", "#CDA79A"], ["Pêssego", "#D2916F"], ["Damasco", "#DA9A6A"], ["Nude", "#B98A72"], ["Taupe", "#97796C"], ["Fendi", "#A8948A"], ["Caramelo", "#A97048"], ["Mel", "#BC8440"], ["Canela", "#9C5A38"], ["Marrom", "#8A5A42"], ["Mogno", "#74342A"], ["Chocolate", "#6B4030"], ["Café", "#4A2D22"], ["Expresso", "#30201A"], ["Ouro claro", "#D8B46C"], ["Dourado", "#C0902E"], ["Ouro velho", "#9A7428"], ["Bronze", "#9C6230"], ["Cobre", "#B25A36"], ["Terracota", "#A8513A"], ["Ferrugem", "#94421E"], ["Laranja queimado", "#C0601E"], ["Rosa bebê", "#DC9FA6"], ["Rosa seco", "#B87880"], ["Rosé", "#C9737F"], ["Rosé gold", "#C27F6C"], ["Coral", "#CF6B5C"], ["Salmão", "#DC8472"], ["Pink", "#B8447A"], ["Fúcsia", "#B0207A"], ["Cereja", "#96182E"], ["Lavanda", "#9884B4"], ["Lilás", "#B48CC0"], ["Malva", "#8E5878"], ["Violeta", "#6E48A8"], ["Roxo", "#5C3478"], ["Berinjela", "#3E1E46"], ["Ameixa", "#5A2A4C"], ["Vinho", "#6E2840"], ["Marsala", "#7C3A3C"], ["Borgonha", "#520E22"], ["Azul bebê", "#9CC0E0"], ["Azul sereno", "#6C86B4"], ["Azul royal", "#2E4A9A"], ["Azul cobalto", "#0E3CB4"], ["Azul marinho", "#27396E"], ["Azul noite", "#141C3C"], ["Petróleo", "#1E5260"], ["Turquesa", "#1E8C94"], ["Menta", "#86C4A8"], ["Verde oliva", "#66663A"], ["Verde musgo", "#424A22"], ["Verde esmeralda", "#1E5A46"], ["Pérola", "#E4DCD8"], ["Prata", "#A4A4B2"], ["Grafite", "#7A7880"], ["Chumbo", "#5C5A66"], ["Preto", "#241E24"], ["Ouro vivo", "#E8AC1C"], ["Cobre intenso", "#C45414"], ["Laranja ouro", "#E87C10"], ["Bronze escuro", "#6C3C14"], ["Rubi", "#8C0E3C"], ["Pink metálico", "#D42C8C"], ["Azul elétrico", "#1450E0"], ["Verde vivo", "#0C8C54"], ["Roxo intenso", "#54149C"]],g:[[0, "Nudes e claros"], [10, "Marrons"], [18, "Dourados e acobreados"], [26, "Rosas e corais"], [35, "Roxos e vinhos"], [45, "Azuis e verdes"], [57, "Cinzas e metálicos"], [62, "Destaque na pele negra"]]},
+ delineador:{t:'Delineador',st:['Fino', 'Gatinho', 'Marcante', 'Gatinho longo','x','Duplo','Inferior','Esfumado'],c:[["Preto", "#0F0C10"], ["Marrom", "#3B2218"], ["Café", "#24140E"], ["Grafite", "#383640"], ["Caramelo", "#8A5222"], ["Azul marinho", "#131F4A"], ["Azul royal", "#1C3590"], ["Azul céu", "#2C8CCC"], ["Turquesa", "#0E847C"], ["Verde", "#14402E"], ["Verde oliva", "#4E5418"], ["Roxo", "#36164E"], ["Lilás", "#8C5CB0"], ["Vinho", "#3E1020"], ["Vermelho", "#9C1420"], ["Rosa", "#C43C7C"], ["Dourado", "#B08428"], ["Bronze", "#6E4420"], ["Cobre", "#A4501E"], ["Prata", "#9C9CAC"], ["Rosé", "#B87068"], ["Branco", "#E8E4E2"], ["Ouro vivo", "#E0A414"], ["Azul elétrico", "#1048E8"], ["Pink vivo", "#E01C7C"], ["Laranja", "#E8600C"]],g:[[0, "Clássicos"], [5, "Coloridos"], [16, "Metálicos e claros"], [22, "Destaque na pele negra"]]},
+ rimel:{t:'Rímel',st:['Natural', 'Alongado', 'Volume', 'Boneca','Gatinho','Dramático'],c:[["Preto", "#0F0C10"], ["Marrom", "#352015"], ["Castanho", "#503222"], ["Azul", "#16255A"], ["Azul royal", "#1C389C"], ["Vinho", "#3A1020"], ["Roxo", "#38185C"], ["Verde", "#0E3C2C"]],g:[[0, "Cores"]]},
+ sobrancelha:{t:'Sobrancelha',st:['Natural','Preenchida','Marcada'],c:[["Loiro", "#AC8C68"], ["Loiro escuro", "#8A6C50"], ["Castanho claro", "#7A5844"], ["Caramelo", "#8C5C38"], ["Castanho", "#533A2C"], ["Castanho frio", "#483832"], ["Castanho escuro", "#3C2A20"], ["Ebano", "#261A16"], ["Preto", "#140E0E"], ["Acinzentado", "#544A48"], ["Avermelhado", "#6C3A28"], ["Ruivo", "#94461E"], ["Preto suave", "#1E1614"], ["Preto azulado", "#0E1016"], ["Café intenso", "#2A1810"]],g:[[0, "Tons"], [12, "Destaque na pele negra"]]},
+ blush:{t:'Blush',st:['Maçãs', 'Elevado', 'Draping','Bronzeado','Baixo'],c:[["Pêssego claro", "#F0A688"], ["Pêssego", "#EC9575"], ["Damasco", "#E58660"], ["Coral claro", "#F4907C"], ["Coral", "#E8756A"], ["Salmão", "#E8806C"], ["Laranja queimado", "#D06A44"], ["Tangerina", "#EC7434"], ["Rosa bebê", "#EE9AAA"], ["Rosa", "#E8798F"], ["Rosa seco", "#C87682"], ["Pink", "#E05684"], ["Rosa neon", "#F44C8C"], ["Rosé", "#CF7C7E"], ["Malva", "#B8667C"], ["Lilás", "#BC7CAC"], ["Nude", "#C4826E"], ["Caramelo", "#BC7C48"], ["Terracota", "#C06C50"], ["Canela", "#AC6048"], ["Tijolo", "#A84C38"], ["Marrom rosado", "#9C5C58"], ["Framboesa", "#C74A68"], ["Cereja", "#B83A4C"], ["Vermelho", "#C4343C"], ["Vinho", "#7E2844"], ["Ameixa", "#96466A"], ["Berry", "#A43C64"], ["Laranja vivo", "#F46414"], ["Tangerina intensa", "#E8480C"], ["Telha escura", "#983016"], ["Vermelho queimado", "#A41C18"], ["Fúcsia", "#C8147C"], ["Pink intenso", "#D81C64"], ["Uva", "#6E1C56"], ["Vinho intenso", "#5C0E26"], ["Cobre quente", "#B4521C"]],g:[[0, "Pêssegos e corais"], [8, "Rosas"], [16, "Terrosos"], [22, "Intensos"], [28, "Destaque na pele negra"]]},
+ contorno:{t:'Contorno',c:[["Bem suave", "#BC9480"], ["Suave", "#B08268"], ["Neutro", "#A07A68"], ["Médio", "#96664E"], ["Frio", "#8A6C62"], ["Taupe", "#8C7268"], ["Bronzer", "#B87048"], ["Bronzer dourado", "#B87C40"], ["Bronzer intenso", "#A05830"], ["Escuro", "#6C4434"], ["Cacau", "#5A3426"], ["Mogno", "#54261C"], ["Café", "#442A20"], ["Espresso", "#32201A"]],g:[[0, "Tons"], [10, "Destaque na pele negra"]]},
+ iluminador:{t:'Iluminador',c:[["Pérola", "#FFF0EA"], ["Gelo", "#EAF0FF"], ["Diamante", "#FFFFFF"], ["Champanhe", "#FFE6C4"], ["Dourado", "#FFD494"], ["Ouro rosé", "#FFC8B0"], ["Bronze", "#F0B478"], ["Cobre", "#E89C70"], ["Rosado", "#FFD8E0"], ["Pêssego", "#FFD2B8"], ["Lilás", "#E8D8FF"], ["Azulado", "#D0E4FF"], ["Ouro intenso", "#E8A83C"], ["Bronze dourado", "#C8823C"], ["Cobre intenso", "#C06430"], ["Ouro rubi", "#D0705C"], ["Âmbar", "#D89028"]],g:[[0, "Tons"], [12, "Destaque na pele negra"]]},
+ batom:{t:'Batom',st:['Cremoso', 'Matte', 'Gloss', 'Cetim','Metálico','Tint','Degradê'],c:[["Nude claro", "#C48878"], ["Nude pêssego", "#C88470"], ["Nude", "#B87764"], ["Nude rosado", "#B5676A"], ["Nude mauve", "#A46A70"], ["Nude marrom", "#9C604E"], ["Bege", "#AC7C66"], ["Caramelo", "#A8643C"], ["Toffee", "#94562E"], ["Pêssego", "#C9705C"], ["Damasco", "#D6783C"], ["Coral", "#D05446"], ["Coral vivo", "#E4482E"], ["Salmão", "#CE6C66"], ["Terracota", "#A95440"], ["Tijolo", "#94382A"], ["Cobre", "#A65436"], ["Ferrugem", "#8C3414"], ["Laranja", "#DC4E10"], ["Rosa bebê", "#D8949E"], ["Rosa claro", "#C47886"], ["Rosa chiclete", "#DC5C8C"], ["Rosa antigo", "#AC5C68"], ["Rosa queimado", "#A44E5A"], ["Rosa pink", "#C4466C"], ["Pink choque", "#CC1E6A"], ["Fúcsia", "#C4148C"], ["Magenta", "#A61C66"], ["Vermelho cereja", "#C40E2C"], ["Vermelho", "#A51424"], ["Vermelho alaranjado", "#BC2814"], ["Vermelho rubi", "#94062A"], ["Vermelho escuro", "#80101C"], ["Cereja", "#9C0E32"], ["Sangue", "#6E060C"], ["Malva", "#99536A"], ["Malva escuro", "#7A3E56"], ["Berry", "#8F3353"], ["Framboesa", "#A8224A"], ["Vinho", "#6C1830"], ["Marsala", "#7A2E34"], ["Borgonha", "#520A22"], ["Ameixa", "#56183E"], ["Uva", "#4C1E52"], ["Lilás", "#9C649C"], ["Roxo", "#5E2470"], ["Amora", "#40102E"], ["Marrom claro", "#8E5640"], ["Marrom", "#7C4234"], ["Marrom rosado", "#80424A"], ["Chocolate", "#54261C"], ["Café", "#3E1E16"], ["Nude mocha", "#8A5444"], ["Nude chocolate", "#70402E"], ["Nude canela", "#9A5236"], ["Caramelo escuro", "#7E4420"], ["Mogno", "#66261C"], ["Tijolo escuro", "#7C2414"], ["Vermelho fogo", "#D8200E"], ["Laranja vivo", "#F0560C"], ["Pink vibrante", "#E4147A"], ["Fúcsia intenso", "#B00A82"], ["Vinho escuro", "#4A0818"], ["Ameixa escura", "#3A0C2A"], ["Roxo uva", "#541A6C"], ["Chocolate amargo", "#3C180E"]],g:[[0, "Nudes"], [9, "Corais e terracotas"], [19, "Rosas"], [28, "Vermelhos"], [35, "Vinhos e roxos"], [47, "Marrons"], [52, "Destaque na pele negra"]]},
+ contornolabial:{t:'Lápis de boca',c:[["Nude claro", "#AC7060"], ["Nude", "#98584A"], ["Rosado", "#944652"], ["Pink", "#9C1C50"], ["Coral", "#AC3C2C"], ["Terracota", "#843A2A"], ["Vermelho", "#7C0C18"], ["Berry", "#6A1C38"], ["Vinho", "#480C1E"], ["Ameixa", "#3A0E2C"], ["Marrom", "#5A2A1E"], ["Chocolate", "#38180E"], ["Café", "#3E2016"], ["Mogno", "#54180E"], ["Cacau", "#4E2A20"], ["Ameixa escura", "#2C081C"], ["Preto café", "#24120E"]],g:[[0, "Tons"], [12, "Destaque na pele negra"]]},
+ base:{t:'Base',c:[["NC10", "#FED7B3"], ["NC13", "#F2D7AC"], ["NC5", "#ECCFA5"], ["NC12", "#ECCDA1"], ["NC16", "#F2C898"], ["NC17", "#EFCB9B"], ["NC15", "#E0C7A9"], ["NC18", "#F1C48E"], ["NC20", "#DABD98"], ["NC25", "#D9B78E"], ["NC37", "#D3B18A"], ["NC30", "#D3B486"], ["NC35", "#CFAE82"], ["NC40", "#D1AC7F"], ["NC42", "#CFA97A"], ["NC44", "#C8A176"], ["NC27", "#D7A463"], ["NC38", "#D7A463"], ["NC45", "#C5996F"], ["NC47", "#DB8750"], ["NC46", "#D5854F"], ["NC45.5", "#CF8E53"], ["NC50", "#B58459"], ["NC55", "#B28356"], ["NC58", "#9D683B"], ["NC60", "#98572A"], ["NW10", "#E4CDB8"], ["NW13", "#E0C8AE"], ["NW15", "#E0C1A2"], ["NW18", "#DCBDA4"], ["NW20", "#DBBDA0"], ["NW25", "#D5B193"], ["NW22", "#DAB28D"], ["NW30", "#D5AD88"], ["NW33", "#D1A88A"], ["NW35", "#CFA67E"], ["NW40", "#CBA276"], ["NW43", "#C4946A"], ["NW45", "#B9845A"], ["NW44", "#B28051"], ["NW47", "#AD7B50"], ["NW46", "#B27948"], ["NW55", "#A9734E"], ["NW48", "#A77247"], ["NW50", "#9F714E"], ["NW53", "#9C5024"], ["NW58", "#744E38"], ["NW57", "#893A1B"], ["NW60", "#673023"], ["105 Fair Ivory", "#FEEDE2"], ["110 Porcelain", "#FEEDDB"], ["112 Natural Ivory", "#F6E2D5"], ["115 Ivory", "#F8D3B8"], ["122 Creamy Beige", "#F2C8B0"], ["120 Classic Ivory", "#EDCAB4"], ["124 Soft Sand", "#FACCA5"], ["118 Light Beige", "#EFCEAF"], ["235 Pure Beige", "#EBBFA7"], ["125 Nude Beige", "#F7C49A"], ["220 Natural Beige", "#EAC5A0"], ["128 Warm Nude", "#EBC099"], ["130 Buff Beige", "#EAB392"], ["222 True Beige", "#E5B396"], ["230 Natural Buff", "#E8AE8A"], ["242 Light Honey", "#E1A58D"], ["238 Rich Tan", "#DBAE90"], ["310 Sun Beige", "#E1AC87"], ["228 Soft Tan", "#E0B087"], ["320 Natural Tan", "#DDA482"], ["322 Warm Honey", "#DE9F75"], ["312 Golden", "#D89878"], ["245 Classic Beige", "#C29679"], ["330 Toffee", "#CC8C65"], ["332 Golden Caramel", "#C99263"], ["335 Classic Tan", "#CA8B5F"], ["338 Spicy Brown", "#C68462"], ["334 Warm Sun", "#CC8555"], ["340 Cappuccino", "#C88350"], ["358 Latte", "#A9725A"], ["355 Coconut", "#AE6742"], ["356 Warm Coconut", "#AA663D"], ["365 Nutmeg", "#995840"], ["360 Mocha", "#9E6033"], ["362 Truffle", "#90653E"], ["370 Deep Bronze", "#8B553F"], ["368 Deep Golden", "#925730"], ["375 Java", "#76503C"], ["380 Espresso", "#5B3D33"], ["Fenty 110", "#FEDBD8"], ["Fenty 100", "#FFDEC3"], ["Fenty 105", "#FFE3B5"], ["Fenty 185", "#FED0A7"], ["Fenty 120", "#FFC8A3"], ["Fenty 160", "#FEC29E"], ["Fenty 130", "#FDCF9E"], ["Fenty 170", "#F8C1A2"], ["Fenty 145", "#FACD9C"], ["Fenty 200", "#FAC29B"], ["Fenty 140", "#F9C998"], ["Fenty 210", "#F6C29A"], ["Fenty 190", "#F6C299"], ["Fenty 260", "#EFB592"], ["Fenty 230", "#F2B38C"], ["Fenty 240", "#EEB78F"], ["Fenty 220", "#F3B389"], ["Fenty 180", "#F8B481"], ["Fenty 150", "#EDB48B"], ["Fenty 235", "#FCB471"], ["Fenty 255", "#F7B470"], ["Fenty 250", "#F3AD72"], ["Fenty 310", "#ECA572"], ["Fenty 300", "#E5A778"], ["Fenty 320", "#E8A275"], ["Fenty 330", "#ECA871"], ["Fenty 290", "#E6A776"], ["Fenty 380", "#E59C75"], ["Fenty 270", "#E69D73"], ["Fenty 280", "#E79F70"], ["Fenty 345", "#E4A673"], ["Fenty 370", "#E59E71"], ["Fenty 350", "#D79762"], ["Fenty 390", "#CD926B"], ["Fenty 360", "#CF9664"], ["Fenty 385", "#D4965E"], ["Fenty 340", "#C58D6A"], ["Fenty 440", "#C38057"], ["Fenty 420", "#CE8045"], ["Fenty 410", "#C67A4B"], ["Fenty 400", "#C67943"], ["Fenty 430", "#AB6C49"], ["Fenty 450", "#A86E4C"], ["Fenty 460", "#A6634D"], ["Fenty 445", "#AF7142"], ["Fenty 470", "#9D634A"], ["Fenty 480", "#97644E"], ["Fenty 490", "#94644C"], ["Fenty 495", "#784533"], ["Vienna", "#F5DCBA"], ["Marisol", "#F2C5A8"], ["Malta", "#EFCFA9"], ["Isla", "#ECC4A8"], ["Cairo", "#F3C7A0"], ["Maricao", "#E3C5AC"], ["Capri", "#E9C29A"], ["Martinique", "#F3C48F"], ["Bali", "#E3C09B"], ["Cebu", "#DDB088"], ["Alexandria", "#DCB189"], ["Ibiza", "#E2B075"], ["Fes", "#D4A682"], ["Bogota", "#CB9F7C"], ["Giza", "#DBA26B"], ["Ethiopia", "#D99C66"], ["Casablanca", "#D99C66"], ["Tangier", "#DD9B5F"], ["Aruba", "#DC9D5A"], ["Havana", "#D68751"], ["Savanna", "#BF7E4C"], ["Punta Cana", "#B8753E"], ["Somalia", "#B46636"], ["Nairobi", "#B26634"], ["Rio", "#B06B34"], ["Accra", "#A36335"], ["Gabon", "#9D5637"], ["Kampala", "#A35D31"], ["Burkina", "#9E542D"], ["Malawi", "#9E5426"], ["Lagos", "#90502D"], ["Dakar", "#90452A"], ["Zaria", "#8E4726"], ["Kano", "#8B4329"], ["Kenya", "#8D4525"], ["Tanzania", "#894327"], ["Togo", "#7A4129"], ["Angola", "#723A28"], ["Mali", "#613327"], ["Senegal", "#54332B"], ["Chad", "#4C2C26"], ["Sudan", "#382725"], ["Kalahari Sand", "#B47E58"], ["Truly Topaz", "#B87F54"], ["Heavenly Honey", "#A77756"], ["Au Chocolat", "#865F44"], ["Nutmeg", "#8A5E3F"], ["Warm Almond", "#86593D"], ["Hazelnut", "#895937"], ["Beautiful Bronze", "#835839"], ["Black Walnut", "#634533"], ["Suede Mocha", "#66442D"], ["Ebony Brown", "#5F4132"]],g:[[0, "MAC Studio Fix NC (amarelado)"], [26, "MAC Studio Fix NW (rosado)"], [49, "Maybelline Fit Me Matte"], [88, "Fenty Pro Filt'r"], [137, "Juvia's Place I Am Magic"], [179, "Black Opal"]]},
+ corretivo:{t:'Corretivo',c:[['Claro','#FFE4CC'],['Neutro','#F6D0B4'],['Pêssego','#F8BC96'],['Salmão','#EFA583'],['Amarelo','#F4D49A'],['Médio','#D8A57C'],['Canela','#C48458'],['Caramelo','#B06C40'],['Laranja','#D8743C'],['Vermelho alaranjado','#C0542C'],['Cacau','#8C5438'],['Escuro','#704028']],g:[[0,'Tons']]},
+ pele:{t:'Pele lisa'}
+};
+const find=(k,n)=>CATS[k].c.findIndex(x=>x[0]===n);
+const L=(k,n,a,s=0)=>({c:find(k,n),a,s});
+const off={c:-1,a:60,s:0};
+const base_=(n)=>({pele:{c:0,a:50,s:0},...n});
+const LOOKS={
+ 'Sem maquiagem':{},
+ 'Nude clássico':base_({sombra:L('sombra','Nude',70),delineador:L('delineador','Preto',90,1),rimel:L('rimel','Preto',80,1),blush:L('blush','Pêssego',45),batom:L('batom','Nude rosado',75),iluminador:L('iluminador','Champanhe',50),contorno:L('contorno','Suave',40)}),
+ 'Azul marinho':base_({sombra:L('sombra','Azul marinho',75,1),delineador:L('delineador','Preto',95,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Rosé',35),batom:L('batom','Nude rosado',70,2),iluminador:L('iluminador','Pérola',50),contorno:L('contorno','Suave',40)}),
+ 'Dourado':base_({sombra:L('sombra','Dourado',75,2),delineador:L('delineador','Marrom',95,1),rimel:L('rimel','Preto',85,1),blush:L('blush','Terracota',42),batom:L('batom','Terracota',70,2),iluminador:L('iluminador','Dourado',65),contorno:L('contorno','Bronzer',45)}),
+ 'Vermelho':base_({sombra:L('sombra','Champanhe',55),delineador:L('delineador','Preto',100,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Rosé',30),batom:L('batom','Vermelho',95,1),contornolabial:L('contornolabial','Vermelho',60),iluminador:L('iluminador','Champanhe',45),contorno:L('contorno','Suave',40)}),
+ 'Rosé':base_({sombra:L('sombra','Rosé gold',75,2),delineador:L('delineador','Marrom',80),rimel:L('rimel','Preto',85,1),blush:L('blush','Rosa',48),batom:L('batom','Rosa antigo',80,3),iluminador:L('iluminador','Rosado',55),contorno:L('contorno','Suave',35)}),
+ 'Marsala':base_({sombra:L('sombra','Marsala',70,1),delineador:L('delineador','Café',90,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Malva',38),batom:L('batom','Marsala',88,1),iluminador:L('iluminador','Champanhe',50),contorno:L('contorno','Médio',40)}),
+ 'Terracota':base_({sombra:L('sombra','Terracota',70,1),delineador:L('delineador','Marrom',90,1),rimel:L('rimel','Preto',85,1),blush:L('blush','Canela',42),batom:L('batom','Tijolo',80),iluminador:L('iluminador','Bronze',55),contorno:L('contorno','Bronzer',45)}),
+ 'Natural':base_({sombra:L('sombra','Areia',55),rimel:L('rimel','Marrom',65),blush:L('blush','Damasco',35),batom:L('batom','Nude pêssego',60,5),iluminador:L('iluminador','Champanhe',40)}),
+ 'Pink delicado':base_({sombra:L('sombra','Rosa seco',65),delineador:L('delineador','Marrom',80),rimel:L('rimel','Preto',85,3),blush:L('blush','Rosa',55,1),batom:L('batom','Rosa queimado',75,2),iluminador:L('iluminador','Rosado',55)}),
+ 'Noite':base_({sombra:L('sombra','Preto',55,1),delineador:L('delineador','Preto',100,2),rimel:L('rimel','Preto',100,5),blush:L('blush','Marrom rosado',35,1),batom:L('batom','Nude mauve',80,1),iluminador:L('iluminador','Champanhe',55),contorno:L('contorno','Médio',50)}),
+ 'Azul e prata':base_({sombra:L('sombra','Azul noite',70,4),delineador:L('delineador','Azul marinho',100,1),rimel:L('rimel','Preto',90,4),blush:L('blush','Rosa seco',35),batom:L('batom','Rosa antigo',75,3),iluminador:L('iluminador','Gelo',60)}),
+ 'Cobre radiante':base_({sombra:L('sombra','Cobre intenso',75,2),delineador:L('delineador','Preto',95,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Cobre quente',45),batom:L('batom','Nude canela',80,2),iluminador:L('iluminador','Ouro intenso',60)}),
+ 'Vinho e ouro':base_({sombra:L('sombra','Ouro vivo',70,2),delineador:L('delineador','Preto',95,1),rimel:L('rimel','Preto',90,5),blush:L('blush','Vinho intenso',40),batom:L('batom','Vinho escuro',90,1),contornolabial:L('contornolabial','Café',55),iluminador:L('iluminador','Bronze dourado',60)}),
+ 'Nude chocolate':base_({sombra:L('sombra','Bronze escuro',70,1),delineador:L('delineador','Preto',90,1),rimel:L('rimel','Preto',90,1),blush:L('blush','Telha escura',40),batom:L('batom','Nude mocha',85),contornolabial:L('contornolabial','Café',65),iluminador:L('iluminador','Âmbar',55)}),
+ 'Prata':base_({sombra:L('sombra','Chumbo',70,1),delineador:L('delineador','Preto',90,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Rosa',30),batom:L('batom','Malva',75,3),iluminador:L('iluminador','Gelo',55),contorno:L('contorno','Neutro',35)})
+};
+let full=false,liner=[null,null],state={},tab='sombra',src,W,H,pts,base,ref,lipL,out,zoom=true,showBefore=false,adjust=false,cache={},lookName='';
+const shift={e0:[0,0],e1:[0,0],m:[0,0]};
+const view=$('#view'),vx=view.getContext('2d');
+const say=t=>{const m=$('#msg');m.textContent=t||'';m.style.display=t?'block':'none'};
+function sel(k){return state[k]||(state[k]={...off,a:k==='pele'?0:60})}
+
+/* ---------- UI ---------- */
+const GROUPS={Visuais:[],Olhos:['sombra','delineador','rimel','sobrancelha','corretivo'],Boca:['batom','contornolabial'],Pele:['base','blush','contorno','iluminador','pele']};
+const FOCUS={sombra:'olhos',delineador:'olhos',rimel:'olhos',sobrancelha:'olhos',batom:'boca',contornolabial:'boca'};
+let group='Visuais',shownTab='',history_=[],redo_=[],lastGroup='Olhos';
+const colorOf=(k,s)=>s.c===999?s.hex:CATS[k].c[s.c][1];
+const nameOf=(k,s)=>!CATS[k].c?'':s.c===999?'cor própria':CATS[k].c[s.c][0];
+const active=k=>{const s=state[k];return s&&s.a>0&&(s.c>=0||k==='pele')};
+function el(p,tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;p.appendChild(e);return e}
+const copy=o=>JSON.parse(JSON.stringify(o));
+function mine(st){if(has()&&st.delineador)st.delineador.s=4;return st}
+const snap=()=>({state:copy(state),lookName});
+function bar(){$('#undo').disabled=!history_.length;$('#redo').disabled=!redo_.length;$('#clear').disabled=!Object.keys(state).some(active)}
+function remember(){history_.push(snap());if(history_.length>40)history_.shift();redo_=[];$('#undo').disabled=false;$('#redo').disabled=true;$('#clear').disabled=false}
+function travel(from,to){const h=from.pop();if(!h)return;to.push(snap());state=h.state;lookName=h.lookName;ui();render();thumbsStyles()}
+function changed(){lookName='';ui();render();thumbsStyles()}
+function go(g,k){group=g;if(g!=='Visuais')lastGroup=g;if(g!=='Visuais')tab=k||GROUPS[g][0];full=false;adjustOff();ui();draw();thumbsStyles()}
+function ui(){
+  const gr=$('#groups'),tb=$('#tabs'),looks=group==='Visuais';
+  gr.textContent='';gr.hidden=looks;for(const g in GROUPS)if(g!=='Visuais'){const b=el(gr,'button',g===group?'on':'',g);b.onclick=()=>go(g)}
+  $('#mReady').classList.toggle('on',looks);$('#mMine').classList.toggle('on',!looks);bar();
+  const sx=tb.dataset.g===group?tb.scrollLeft:0;tb.textContent='';tb.dataset.g=group;tb.hidden=looks;
+  for(const k of GROUPS[group]){const b=el(tb,'button',k===tab?'on':'',CATS[k].t);if(active(k)){const d=el(b,'i');d.style.background=CATS[k].c?colorOf(k,state[k]):'currentColor'}b.onclick=()=>go(group,k)}
+  tb.scrollLeft=sx;
+  $('#pLooks').hidden=!looks;$('#pEdit').hidden=looks;
+  const lk=$('#looks'),top=$('#lookTop');
+  if(!lk.children.length){top.textContent='';
+    const names=['Sem maquiagem',...Object.keys(LOOKS).filter(n=>n!=='Sem maquiagem')];
+    for(const n of names){const first=n==='Sem maquiagem'||n.startsWith('Sua cartela'),b=el(first?top:lk,'button','card');b.dataset.n=n;el(b,'canvas').width=1;
+      const short=n.replace('Sua cartela: ','');el(b,'span','',short[0].toUpperCase()+short.slice(1));b.onclick=()=>{remember();state=mine(copy(LOOKS[n]));lookName=n;ui();render()}}}
+  [...top.children,...lk.children].forEach(b=>b.classList.toggle('sel',b.dataset.n===lookName));
+  $('#lead').textContent=typeof season!=='undefined'&&season!=null?'Para a sua cartela: '+SEASONS[season][0]:'Para a sua cartela';
+  const sum=$('#summary');sum.textContent='';
+  for(const g in GROUPS)for(const k of GROUPS[g])if(active(k)){const s=state[k],b=el(sum,'button','item'),d=el(b,'i');d.style.background=CATS[k].c?colorOf(k,s):'var(--ln)';
+    const st=CATS[k].st?(s.s===4&&k==='delineador'?'Meu traço':CATS[k].st[s.s||0]):'';
+    el(b,'span','',[CATS[k].t,nameOf(k,s),st,s.a+'%'].filter(Boolean).join(' · '));b.onclick=()=>go(g,k)}
+  $('#sumbox').hidden=!sum.children.length;
+  if(!looks)editor();
+}
+function editor(){
+  const st=$('#styles'),co=$('#colors'),pane=$('#pane'),C=CATS[tab],s=sel(tab),keep=shownTab===tab?pane.scrollTop:0,sx=shownTab===tab?st.scrollLeft:0;
+  const key=tab+has()+!!src;
+  if(st.dataset.k!==key){st.textContent='';st.dataset.k=key;
+    let list=(C.st||[]).map((n,i)=>[n,i]);
+    if(tab==='delineador'){list=list.filter(x=>x[1]!==4);if(has())list.unshift(['Meu traço',4])}
+    list.forEach(([n,i])=>{const b=el(st,'button','card');b.dataset.i=i;el(b,'canvas').width=1;el(b,'span','',n);b.onclick=()=>{remember();const s=sel(tab);s.s=i;if(s.c<0)s.c=0;if(!s.a)s.a=70;changed()}})}
+  [...st.children].forEach(b=>b.classList.toggle('sel',active(tab)&&s.s===+b.dataset.i));
+  $('#hs').hidden=st.hidden=!C.st;$('#hc').hidden=co.hidden=!C.c;
+  const note=$('#note');
+  note.textContent=tab==='delineador'&&src?(has()?'Reconheci o delineado da foto. "Meu traço" só reforça e muda a cor por cima dele.':'Não identifiquei delineado na foto, então os estilos desenham um traço novo.')
+    :tab==='base'?'Cores de amostra de loja. A luz da foto muda o tom, então confirme na pele antes de comprar.':tab==='pele'?'Suaviza textura e uniformiza a pele.':'';
+  note.hidden=!note.textContent;
+  co.textContent='';
+  if(C.c){
+    const sw=(name,color,on,f)=>{const b=el(co,'button','sw'+(on?' sel':'')),d=el(b,'b',color?'':'none',color?'':'✕');if(color)d.style.background=color;el(b,'span','',name);b.onclick=()=>{remember();f();changed()}};
+    const pick=i=>()=>{s.c=i;if(!s.a)s.a=tab==='base'?60:70};
+    if(tab==='base'&&src){el(co,'h4','','Mais próximos do tom da sua foto');closest(8).forEach(i=>sw(C.c[i][0],C.c[i][1],false,pick(i)))}
+    const rec=season!=null&&tones(season)[tab];
+    if(rec&&src){el(co,'h4','','Da sua cartela ('+SEASONS[season][0]+')');rec.forEach(n=>{const i=find(tab,n);if(i>=0)sw(n,C.c[i][1],false,pick(i))})}
+    C.c.forEach(([n,h],i)=>{const fam=C.g.find(g=>g[0]===i);if(fam)el(co,'h4','',fam[1]);sw(n,h,s.c===i,pick(i))});
+    const lab=el(co,'label','sw'+(s.c===999?' sel':'')),d=el(lab,'b','any');if(s.c===999)d.style.background=s.hex;el(lab,'span','','Outra cor');
+    const inp=el(lab,'input');inp.type='color';inp.value=s.hex||'#b5676a';inp.onchange=()=>{remember();s.hex=inp.value;s.c=999;if(!s.a)s.a=70;changed()};
+  }
+  $('#title').textContent=C.t+(C.c?(s.c<0?' · nenhum':' · '+nameOf(tab,s)):'');
+  const shown=active(tab)?s.a:0;$('#amt').value=shown;$('#pct').textContent=shown+'%';
+  $('#remove').hidden=!active(tab);
+  pane.scrollTop=keep;st.scrollLeft=sx;shownTab=tab;
+}
+let raf=0,later=0,dragging=false;
+$('#amt').oninput=e=>{if(!dragging){remember();dragging=true}const s=sel(tab);s.a=+e.target.value;$('#pct').textContent=s.a+'%';if(tab==='pele')s.c=0;else if(s.c<0)s.c=tab==='base'&&src?closest(1)[0]:0;lookName='';if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+$('#amt').onchange=()=>{dragging=false;ui();thumbsStyles()};
+$('#remove').onclick=()=>{remember();const s=sel(tab);s.c=-1;if(tab==='pele')s.a=0;changed()};
+$('#clear').onclick=()=>{remember();state={};lookName='Sem maquiagem';ui();render();thumbsStyles();toast('Maquiagem removida. Toque em Desfazer para voltar.')};
+$('#mReady').onclick=()=>go('Visuais');
+$('#mMine').onclick=$('#build').onclick=()=>go(lastGroup);
+$('#undo').onclick=()=>travel(history_,redo_);
+$('#redo').onclick=()=>travel(redo_,history_);
+
+/* ---------- thumbnails of her own face ---------- */
+function area(kind){
+  const u=F.u;
+  const box=(c,w,h)=>{w=Math.min(w,W);h=Math.min(h,H);return{x:Math.max(0,Math.min(W-w,c[0]-w/2)),y:Math.max(0,Math.min(H-h,c[1]-h/2)),w,h}};
+  if(kind==='olhos')return box(mid([P(33,'e0'),P(263,'e1')]),u*2.05,u*1.4);
+  if(kind==='olho')return box(add(mid([P(263,'e1'),P(362,'e1')]),[0,-u*.08]),u*.9,u*.68);
+  if(kind==='boca')return box(mid([P(61,'m'),P(291,'m')]),u*1.35,u*.95);
+  if(kind==='rosto')return box(mid([P(10),P(152)]),F.w*.8,F.w*1.02);
+  return{x:0,y:0,w:W,h:H};
+}
+const tc=document.createElement('canvas');
+function thumb(cv,st,kind,w){
+  const r=compose(st),a=area(kind);cv.width=w;cv.height=Math.round(w*a.h/a.w);
+  tc.width=W;tc.height=H;tc.getContext('2d').putImageData(r,0,0);
+  cv.getContext('2d').drawImage(tc,a.x,a.y,a.w,a.h,0,0,cv.width,cv.height);
+}
+let jobL=0,jobS=0;
+const pause=()=>new Promise(r=>setTimeout(r,30));
+// compose() reads the global state for the base shade, so swap it in while a thumbnail renders
+function withState(st,f){const real=state;state=st;try{f()}finally{state=real}}
+async function thumbsLooks(){if(!src)return;const j=++jobL;for(const b of [...$('#lookTop').children,...$('#looks').children]){await pause();if(j!==jobL)return;const st=mine(copy(LOOKS[b.dataset.n]));withState(st,()=>thumb(b.firstChild,st,'rosto',200))}}
+function thumbsStyles(){
+  const j=++jobS;clearTimeout(later);if(!src||group==='Visuais'||!CATS[tab].st)return;
+  later=setTimeout(async()=>{const k=tab;for(const b of [...$('#styles').children]){await pause();if(j!==jobS)return;
+    const st=copy(state),s=st[k]||{c:-1,a:70};st[k]={...s,c:s.c<0?0:s.c,a:Math.max(s.a,70),s:+b.dataset.i};
+    withState(st,()=>thumb(b.firstChild,st,FOCUS[k]==='boca'?'boca':FOCUS[k]?'olho':'rosto',200))}},250);
+}
+
+/* ---------- face detection ---------- */
+let mesh,result;
+async function detect(canvas){
+  if(!mesh){
+    mesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/'+f});
+    mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.3,minTrackingConfidence:.3,selfieMode:false});
+    mesh.onResults(r=>result=r);
+    await mesh.initialize();
+  }
+  for(const pad of [0,.25,.6]){
+    const c=document.createElement('canvas'),px=canvas.width*pad,py=canvas.height*pad;
+    c.width=canvas.width+2*px;c.height=canvas.height+2*py;
+    const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,c.width,c.height);x.drawImage(canvas,px,py);
+    mesh.reset();result=null;await mesh.send({image:c});
+    const f=result&&result.multiFaceLandmarks&&result.multiFaceLandmarks[0];
+    if(f)return f.map(p=>[p.x*c.width-px,p.y*c.height-py]);
+  }
+  return null;
+}
+async function load(file){
+  if(!file)return;
+  say('Reconhecendo o seu rosto…');
+  try{
+    const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+    const k=Math.min(1,1600/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const p=await detect(c);
+    if(!p){say('Não encontrei um rosto. Tente uma foto de frente, com o rosto mais descoberto.');return}
+    src=c;liner=[null,null];W=c.width;H=c.height;pts=p;cache={};for(const g in shift)shift[g]=[0,0];
+    base=c.getContext('2d').getImageData(0,0,W,H);
+    sample();F=frame();liner=EYES.map(S=>findWing(eye(S)));
+    if(state.delineador&&state.delineador.s===4&&!has())state.delineador.s=1;
+    if(has()&&state.delineador)state.delineador.s=4;
+    $('#styles').dataset.k='';history_=[];redo_=[];document.body.classList.add('ready');
+    out=document.createElement('canvas');out.width=W;out.height=H;
+    $('#empty').style.display='none';view.style.display='block';
+    ui()
+    say('');render();onPhoto();listSaved();
+  }catch(e){console.error(e);say('Não consegui abrir o reconhecimento de rosto. Recarregue a página e tente de novo.')}
+}
+document.querySelectorAll('.file').forEach(i=>i.onchange=e=>{load(e.target.files[0]);e.target.value=''});
+function sample(){
+  const d=base.data,get=(i,r)=>{const o=[];const[x,y]=pts[i];for(let a=-r;a<=r;a+=2)for(let b=-r;b<=r;b+=2){const X=Math.round(x+a),Y=Math.round(y+b);if(X>=0&&Y>=0&&X<W&&Y<H){const j=(Y*W+X)*4;o.push([d[j],d[j+1],d[j+2]])}}return o};
+  const med=a=>{a.sort((p,q)=>(p[0]+p[1]+p[2])-(q[0]+q[1]+q[2]));return a[a.length>>1]||[200,170,150]};
+  // brightest of several skin spots, so hair over the face doesn't skew it
+  const spots=[151,50,280,4,199].map(i=>med(get(i,8))).sort((a,b)=>(b[0]+b[1])-(a[0]+a[1]));
+  ref=spots[1];
+  const l=med([...get(17,2),...get(14,6),...get(0,2),...get(13,4)]);lipL=Math.max(40,.3*l[0]+.59*l[1]+.11*l[2]);
+}
+
+function closest(n,from){ // foundation shades nearest to the skin in this photo
+  const B=CATS.base,end=from==null?B.c.length:(B.g.map(g=>g[0]).find(i=>i>from)||B.c.length);
+  const dist=i=>{const h=hex(B.c[i][1]);return(h[0]-ref[0])**2+(h[1]-ref[1])**2+(h[2]-ref[2])**2};
+  return B.c.map((_,i)=>i).filter(i=>i>=(from||0)&&i<end).sort((a,b)=>dist(a)-dist(b)).slice(0,n);
+}
+
+/* ---------- geometry ---------- */
+const EYES=[{g:'e0',up:[33,246,161,160,159,158,157,173,133],lo:[133,155,154,153,145,144,163,7,33],bt:[70,63,105,66,107],bb:[46,53,52,65,55],cheek:[205,117],bone:[116,117,118],hollow:[234,93,205],temple:[127,162]},
+            {g:'e1',up:[263,466,388,387,386,385,384,398,362],lo:[362,382,381,380,374,373,390,249,263],bt:[300,293,334,296,336],bb:[276,283,282,295,285],cheek:[425,346],bone:[345,346,347],hollow:[454,323,425],temple:[356,389]}];
+const LIPO=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146],LIPI=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95];
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},mid=a=>a.reduce((s,p)=>add(s,p,1/a.length),[0,0]),mix=(a,b,t)=>add(a,sub(b,a),t);
+const P=(i,g)=>g?add(pts[i],shift[g]):pts[i];
+function eye(E){
+  const up=E.up.map(i=>P(i,E.g)),lo=E.lo.map(i=>P(i,E.g)),bb=E.bb.map(i=>P(i,E.g)),bt=E.bt.map(i=>P(i,E.g));
+  const c=mid([...up,...lo]),v=sub(mid(bb),c),h=len(v),n=nrm(v),o=up[0],inn=up[8],w=len(sub(o,inn)),ax=nrm(sub(o,inn));
+  return{up,lo,bb,bt,c,n,h,o,inn,w,ax};
+}
+function frame(){
+  const xs=OVAL.map(i=>pts[i][0]),ys=OVAL.map(i=>pts[i][1]);
+  const fw=Math.max(...xs)-Math.min(...xs),fh=Math.max(...ys)-Math.min(...ys);
+  const x=Math.max(0,Math.floor(Math.min(...xs)-fw*.2)),y=Math.max(0,Math.floor(Math.min(...ys)-fh*.15));
+  return{x,y,w:Math.min(W,Math.ceil(Math.max(...xs)+fw*.2))-x,h:Math.min(H,Math.ceil(Math.max(...ys)+fh*.15))-y,u:len(sub(mid([P(33),P(133)]),mid([P(362),P(263)])))};
+}
+function path(x,p,close=true){ // smooth curve through points
+  const n=p.length,q=i=>close?p[(i+n)%n]:p[Math.max(0,Math.min(n-1,i))];
+  x.moveTo(...p[0]);
+  for(let i=0;i<(close?n:n-1);i++){const a=q(i-1),b=q(i),c=q(i+1),d=q(i+2);x.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,c[0],c[1])}
+}
+let F;
+const mc=document.createElement('canvas'),mx=mc.getContext('2d',{willReadFrequently:true});
+function mask(key,blur,draw){ // soft alpha mask over the face box (shadowBlur works on every phone)
+  if(cache[key])return cache[key];
+  if(mc.width!==F.w||mc.height!==F.h){mc.width=F.w;mc.height=F.h}
+  mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,F.w,F.h);mx.save();
+  const far=blur>0?20000:0;
+  mx.shadowColor=blur>0?'#000':'transparent';mx.shadowBlur=blur*2;mx.shadowOffsetX=far;
+  mx.translate(-F.x-far,-F.y);mx.fillStyle=mx.strokeStyle='#000';mx.lineCap=mx.lineJoin='round';
+  draw(mx);mx.restore();
+  const d=mx.getImageData(0,0,F.w,F.h).data,a=new Uint8ClampedArray(F.w*F.h);
+  let x0=F.w,y0=F.h,x1=-1,y1=-1;
+  for(let y=0,i=0;y<F.h;y++)for(let x=0;x<F.w;x++,i++){const v=d[i*4+3];if(v){a[i]=v;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  a.box=[x0,y0,x1,y1];return cache[key]=a;
+}
+const fillP=(p,rule)=>x=>{x.beginPath();path(x,p);x.fill(rule)};
+const ellipse=(c,rx,ry,ang)=>x=>{x.beginPath();x.ellipse(c[0],c[1],rx,ry,ang,0,7);x.fill()};
+const stroke=(p,w)=>x=>{x.lineWidth=w;x.beginPath();path(x,p,false);x.stroke()};
+
+/* ---------- recognise eyeliner already on the photo ---------- */
+const lumAt=(x,y)=>{x=Math.max(0,Math.min(W-1,Math.round(x)));y=Math.max(0,Math.min(H-1,Math.round(y)));const j=(y*W+x)*4,d=base.data;return .3*d[j]+.59*d[j+1]+.11*d[j+2]};
+function lashLine(e){ // pull the mesh's eyelid curve onto the real lash line
+  const off=e.up.map(p=>{let best=0,bv=1e9;for(let t=-.025;t<=.065;t+=.006){const q=add(p,e.n,e.w*t),v=lumAt(...q)+Math.abs(t)*250;if(v<bv){bv=v;best=t}}return best});
+  const sm=off.map((v,k)=>[off[Math.max(0,k-1)],v,off[Math.min(8,k+1)]].sort((a,b)=>a-b)[1]);
+  return e.up.map((p,k)=>add(p,e.n,e.w*sm[k]*(k===0||k===8?.3:1)));
+}
+function findWing(e){ // dark flick that starts at the outer corner and ends on clear skin
+  const{o,ax,n,w}=e,coord=(x,y)=>{const v=[x-o[0],y-o[1]];return[(v[0]*ax[0]+v[1]*ax[1])/w,(v[0]*n[0]+v[1]*n[1])/w]};
+  const around=[];for(let a=.05;a<=.4;a+=.035)for(let b=-.15;b<=.3;b+=.035){const q=add(add(o,ax,w*a),n,w*b);around.push(lumAt(...q))}
+  around.sort((a,b)=>a-b);const skinL=around[Math.floor(around.length*.72)];
+  for(const th of [.62,.52,.42]){
+    const seen=new Set(),pix=[],stack=[];let out=false;
+    const push=(x,y)=>{const k=y*W+x;if(x<0||y<0||x>=W||y>=H||seen.has(k))return;seen.add(k);if(lumAt(x,y)<skinL*th){const[a,b]=coord(x,y);
+      if(a<-.06)return;if(a>.48||b>.34||b<-.16){out=true;return}pix.push([x,y,a,b]);stack.push([x,y])}};
+    for(let a=-.05;a<=.07;a+=.01)for(let b=-.04;b<=.07;b+=.01){const q=add(add(o,ax,w*a),n,w*b);push(Math.round(q[0]),Math.round(q[1]))}
+    while(stack.length&&!out){const[x,y]=stack.pop();push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1)}
+    if(out||!pix.length)continue; // ran into hair or shadow: try a stricter threshold
+    const tip=pix.reduce((m,p)=>p[2]+p[3]*.5>m[2]+m[3]*.5?p:m);
+    if(tip[2]>.09&&tip[3]>-.06){
+      // a real flick has skin past its tip; a lock of hair does not
+      const dir=nrm(add([ax[0]*tip[2],ax[1]*tip[2]],n,tip[3])),side=[-dir[1],dir[0]];
+      let clear=0,all=0;for(const d of [.05,.09,.13])for(const q of [-.06,0,.06]){all++;if(lumAt(...add(add([tip[0],tip[1]],dir,w*d),side,w*q))>skinL*.72)clear++}
+      if(clear<all-1)continue;
+      // keep only the thin stroke from the corner to the tip
+      const L2=tip[2]*tip[2]+tip[3]*tip[3],keep=pix.filter(p=>{const t=Math.max(0,Math.min(1,(p[2]*tip[2]+p[3]*tip[3])/L2));return p[2]>0&&Math.hypot(p[2]-tip[2]*t,p[3]-tip[3]*t)<.05*(1.15-t*.6)});
+      return{pix:keep.map(p=>[p[0],p[1]]),a:tip[2],b:tip[3]};
+    }
+  }
+  return null;
+}
+
+/* ---------- blending ---------- */
+let D,skin,eyeM;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function each(m,k,gate,fn){
+  const[x0,y0,x1,y1]=m.box;
+  for(let y=y0;y<=y1;y++){let i=y*F.w+x0,j=((y+F.y)*W+F.x+x0)*4;
+    for(let x=x0;x<=x1;x++,i++,j+=4){if(!m[i])continue;let a=m[i]/255*k;if(gate&1)a*=skin[i]/255;if(gate&2)a*=1-eyeM[i]/255;if(a>.003)fn(j,a,i)}}
+}
+const lum=j=>.3*D[j]+.59*D[j+1]+.11*D[j+2];
+const lumRef=()=>.3*ref[0]+.59*ref[1]+.11*ref[2];
+function pigment(m,col,k,gate=3){const lift=(.3*col[0]+.59*col[1]+.11*col[2])/lumRef(),damp=lift>1?Math.pow(lift,-.55):1;
+  const r=col[0]/ref[0]*damp,g=col[1]/ref[1]*damp,b=col[2]/ref[2]*damp;
+  each(m,k,gate,(j,a)=>{D[j]+=(Math.min(255,D[j]*r)-D[j])*a;D[j+1]+=(Math.min(255,D[j+1]*g)-D[j+1])*a;D[j+2]+=(Math.min(255,D[j+2]*b)-D[j+2])*a})}
+function glow(m,col,k,gate=3){const deep=Math.max(.45,Math.min(1,lumRef()/165));col=[col[0],col[1]*(.55+.45*deep),col[2]*(.2+.8*deep)];k*=deep;each(m,k,gate,(j,a)=>{for(let c=0;c<3;c++)D[j+c]=255-(255-D[j+c])*(1-a*col[c]/255)})}
+function paint(m,col,k,gate=0){each(m,k,gate,(j,a)=>{for(let c=0;c<3;c++)D[j+c]+=(col[c]-D[j+c])*a})}
+function shimmer(m,col,k){k*=Math.max(.5,Math.min(1,lumRef()/165));each(m,k,3,(j,a,i)=>{const n=((i*2654435761)>>>0)%97;if(n<14)for(let c=0;c<3;c++)D[j+c]+=(255-D[j+c])*a*(col[c]/255)*(n<3?1:.45)})}
+
+function smooth(k){
+  const {w,h}=F,r=Math.max(2,Math.round(F.u*.022)),n=w*h;
+  const src3=[0,1,2].map(c=>{const a=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++)a[y*w+x]=D[((y+F.y)*W+x+F.x)*4+c];return a});
+  const blur=a=>{const t=new Float32Array(n),o=new Float32Array(n);
+    for(let y=0;y<h;y++){let s=0;const q=y*w;for(let x=-r;x<=r;x++)s+=a[q+Math.max(0,x)];for(let x=0;x<w;x++){t[q+x]=s/(2*r+1);s+=a[q+Math.min(w-1,x+r+1)]-a[q+Math.max(0,x-r)]}}
+    for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.max(0,y)*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/(2*r+1);s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}
+    return o};
+  const b=src3.map(blur);
+  const face=mask('face',F.u*.06,fillP(OVAL.map(i=>P(i))));
+  const keep=mask('keep',F.u*.03,x=>{EYES.forEach(E=>{const e=eye(E);ellipse(e.c,e.w*.68,e.w*.4,Math.atan2(e.ax[1],e.ax[0]))(x);x.lineWidth=F.u*.1;x.beginPath();path(x,e.bt,false);x.stroke()});fillP(LIPO.map(i=>P(i,'m')))(x)});
+  each(face,k,1,(j,a,i)=>{const d=(b[1][i]-src3[1][i])/20,f=a*(1-keep[i]/255)*Math.exp(-d*d);for(let c=0;c<3;c++)D[j+c]+=(b[c][i]-src3[c][i])*f});
+}
+
+function render(){
+  if(!src)return;
+  out.getContext('2d').putImageData(compose(state),0,0);draw();
+}
+function compose(state){
+  F=frame();const u=F.u;
+  const img=new ImageData(new Uint8ClampedArray(base.data),W,H);D=img.data;
+  if(!cache.skin){const s=new Uint8ClampedArray(F.w*F.h),rl=.3*ref[0]+.59*ref[1]+.11*ref[2];
+    for(let y=0;y<F.h;y++)for(let x=0;x<F.w;x++){const j=((y+F.y)*W+x+F.x)*4,l=.3*D[j]+.59*D[j+1]+.11*D[j+2];s[y*F.w+x]=255*(l-rl*.24)/(rl*.2)}
+    cache.skin=s}
+  skin=cache.skin;
+  const E=EYES.map(eye);
+  eyeM=mask('eyes',u*.008,x=>E.forEach(e=>fillP([...e.up,...e.lo.slice(1,-1)])(x)));
+  const on=k=>{const s=state[k];if(!s||s.a<=0||(k!=='pele'&&s.c<0))return null;return{a:s.a/100,s:s.s||0,col:CATS[k].c?hex(colorOf(k,s)):null}};
+  let s;
+  if(s=on('pele'))smooth(s.a);
+  if(s=on('base')){
+    const brow=P(168)[1];const face=mask('faceB',F.u*.11,fillP(OVAL.map(i=>{const p=P(i);return p[1]<brow-u*.35?[p[0],p[1]-u*.3]:p})));
+    const keep=mask('keep2',u*.02,x=>{E.forEach(e=>{ellipse(e.c,e.w*.62,e.w*.32,Math.atan2(e.ax[1],e.ax[0]))(x);x.lineWidth=u*.07;x.beginPath();path(x,e.bt,false);x.stroke()});fillP(LIPO.map(i=>P(i,'m')))(x)});
+    const st=state.base,line=st.c===999?0:CATS.base.g.map(g=>g[0]).filter(i=>i<=st.c).pop();
+    const own=hex(CATS.base.c[closest(1,line)[0]][1]),Y=a=>.3*a[0]+.59*a[1]+.11*a[2],depth=Y(s.col)/Y(own),k=s.col.map((v,i)=>Math.max(.45,Math.min(1.45,depth*Math.pow(v/own[i]/depth,.45))));
+    const rl=.3*ref[0]+.59*ref[1]+.11*ref[2];
+    each(face,s.a,1,(j,a,i)=>{a*=1-keep[i]/255;const even=Math.max(-.12,Math.min(.12,(rl-lum(j))/rl))*.18;for(let c=0;c<3;c++)D[j+c]+=(Math.min(255,D[j+c]*k[c]*(1+even))-D[j+c])*a});
+  }
+  if(s=on('corretivo'))E.forEach((e,i)=>{
+    const lo=e.lo.slice(2,8).map(p=>add(p,e.n,-e.w*.2));
+    const m=mask('cv'+i,u*.045,stroke(lo,u*.1)),k=s.col.map(v=>v/255);
+    each(m,s.a*.7,3,(j,a)=>{for(let c=0;c<3;c++)D[j+c]+=(255-D[j+c])*a*k[c]*.34});
+  });
+  if(s=on('contorno'))EYES.forEach((S,i)=>{
+    const [a,b,c]=S.hollow.map(j=>P(j));
+    pigment(mask('ct'+i,u*.12,stroke([mix(a,b,.4),mix(a,c,.75)],u*.14)),s.col,s.a*.75,1);
+    pigment(mask('tp'+i,u*.16,stroke(S.temple.map(j=>P(j)),u*.14)),s.col,s.a*.45,1);
+    pigment(mask('ns'+i,u*.04,stroke([mix(P(168),P(i?362:133),.28),mix(P(5),P(i?281:51),.45)],u*.045)),s.col,s.a*.35,1)});
+  if(s=on('blush'))EYES.forEach((S,i)=>{
+    const [a,b]=S.cheek.map(j=>P(j)),lift=s.s===1,c=lift||s.s===2?mix(a,b,.75):s.s===4?mix(a,b,-.5):s.s===3?mix(a,P(5),.2):mix(a,b,.3),t=P(S.hollow[0]),ang=Math.atan2(t[1]-c[1],t[0]-c[0]);
+    pigment(mask('bl'+i+s.s,u*.15,ellipse(c,u*(lift?.28:s.s===2?.36:.2),u*(lift?.11:s.s===3?.12:.15),ang)),s.col,s.a*.8,3);
+    if(s.s===3&&i===0)pigment(mask('nb',u*.07,ellipse(mix(P(197),P(5),.6),u*.2,u*.09,0)),s.col,s.a*.55,1)});
+  if(s=on('iluminador')){
+    EYES.forEach((S,i)=>{const b=S.bone.map(j=>P(j));glow(mask('hl'+i,u*.055,stroke(b,u*.055)),s.col,s.a*.4,1);
+      const e=E[i];glow(mask('bw'+i,u*.03,stroke(e.bb.slice(0,3).map((p,k)=>add(p,e.n,-e.h*.07)),u*.03)),s.col,s.a*.35,3)});
+    glow(mask('nz',u*.04,stroke([P(6),P(197),P(5)],u*.04)),s.col,s.a*.32,1);
+    glow(mask('cp',u*.015,stroke([mix(P(37,'m'),P(164),.2),mix(P(0,'m'),P(164),.12),mix(P(267,'m'),P(164),.2)],u*.022)),s.col,s.a*.4,1);
+  }
+  if(s=on('sobrancelha'))E.forEach((e,i)=>pigment(mask('br'+i+s.s,u*[.022,.016,.008][s.s],fillP([...e.bt,...e.bb.slice().reverse()])),s.col,s.a*[.55,.8,1][s.s],0));
+  if(s=on('sombra'))E.forEach((e,i)=>{
+    const {up,n,h,o,inn,w,ax}=e,hh=[.36,.54,.64,.68,.67,.61,.5,.33,.1];
+    const top=up.map((p,k)=>add(p,n,h*hh[k]*.92));
+    const wing=add(add(o,ax,w*(s.s===5?.42:.22)),n,h*(s.s===5?.36:.3));
+    const halo=s.s===4,smoky=s.s===1||s.s===5||halo,glit=s.s===2,cut_=s.s===3;
+    const dark=s.col.map((v,c)=>v*[.55,.45,.45][c]),warm=s.col.map((v,c)=>v*.55+[150,100,80][c]*.45),light=s.col.map(v=>v+(255-v)*.55);
+    const ang=Math.atan2(ax[1],ax[0]);
+    // 1 transition shade above the crease
+    pigment(mask('tr'+i,u*.07,fillP([wing,...up.map((p,k)=>add(p,n,h*hh[k]*1.08)).slice(1,8),...up.slice(1,8).map((p,k)=>add(p,n,h*hh[k+1]*.5)).reverse()])),warm,s.a*.45);
+    // 2 main colour on the lid
+    const lid=mask('sh'+i,u*.032,fillP([wing,...top,inn,...up.slice(1,8).reverse(),o]));
+    pigment(lid,s.col,s.a*.92);
+    // 3 depth on the outer corner
+    const outer=add(add(o,ax,-w*.04),n,h*.19),oa=Math.atan2(ax[1]*w+n[1]*h,ax[0]*w+n[0]*h);
+    pigment(mask('ov'+i,u*.045,ellipse(outer,w*.25,w*.14,oa)),dark,s.a*(smoky?.85:.5));
+    pigment(mask('cr'+i,u*(cut_?.02:.04),stroke(up.slice(0,7).map((p,k)=>add(p,n,h*hh[k]*.64)),u*(cut_?.04:.055))),dark,s.a*(cut_?.85:smoky?.6:.28));
+    // 4 light in the middle and inner corner
+    const c=add(mix(up[4],up[5],.4),n,h*.16);
+    const sm=mask('sm'+i,u*.03,ellipse(c,w*(cut_?.3:.2),h*.13,ang));
+    paint(sm,light.map((v,i)=>lumRef()<120?s.col[i]+(v-s.col[i])*.45:v),s.a*(cut_?.55:glit?.45:smoky?.18:.25),3);
+    if(glit){shimmer(sm,light,1);shimmer(lid,light,s.a*.7)}
+    glow(mask('in'+i,u*.022,ellipse(add(inn,ax,w*.05),w*.09,w*.075,0)),light,s.a*.55,2);
+    glow(mask('bn'+i,u*.045,stroke(e.bb.slice(0,4).map(p=>add(p,n,-h*.08)),u*.035)),[255,236,220],s.a*.25,3);
+    if(halo){paint(mask('ha'+i,u*.028,ellipse(add(mix(up[3],up[5],.5),n,h*.2),w*.17,h*.24,ang)),light,s.a*.7,3);
+      pigment(mask('hi'+i,u*.035,ellipse(add(up[7],n,h*.14),w*.15,h*.16,ang)),dark,s.a*.7)}
+    // 5 lower lash line
+    pigment(mask('lw'+i,u*.018,stroke(e.lo.slice(3).map(p=>add(p,n,-w*.04)),u*(smoky?.05:.032))),dark,s.a*(smoky?.85:.5));
+  });
+  if(s=on('delineador'))E.forEach((e,i)=>{
+    const {n,o,w,ax}=e,up=lashLine(e),own=s.s===4,found=liner[i];
+    const th=w*[.05,.07,.11,.075,.03,.06,.04,.09][s.s],tipL=[0,.24,.3,.42,0,.3,.14,.18][s.s],tipH=[0,.13,.17,.2,0,.17,.04,.1][s.s];
+    const m=mask('ln'+i+s.s,Math.max(.8,w*(s.s===7?.045:.007)),x=>{
+      const line=up.slice(0,9); // outer -> inner
+      const edge=line.map((p,k)=>add(p,n,th*Math.max(.1,Math.pow(1-k/8,.7))));
+      x.beginPath();
+      if(tipL){const tip=add(add(o,ax,w*tipL),n,w*tipH);x.moveTo(...add(o,n,-th*.15));x.lineTo(...tip);x.quadraticCurveTo(...add(o,n,th*1.15),...edge[2]);
+        for(let k=3;k<9;k++)x.lineTo(...edge[k])}
+      else{x.moveTo(...line[0]);for(let k=1;k<9;k++)x.lineTo(...edge[k])}
+      for(let k=8;k>=0;k--)x.lineTo(...add(line[k],n,-th*.12));
+      x.closePath();x.fill();
+      if(s.s===5){x.lineWidth=th*.35;x.beginPath();x.moveTo(...add(up[4],n,th*1.9));x.quadraticCurveTo(...add(up[1],n,th*1.7),...add(add(o,ax,w*.3),n,w*.27));x.stroke()}
+      if(s.s===6||s.s===7){x.lineWidth=th*.6;x.beginPath();path(x,e.lo.slice(3).map(p=>add(p,n,-w*.012)),false);x.stroke()}
+    });
+    paint(m,s.col,Math.min(1,s.a*(own?.75:1.05)),0);
+    if(own&&found){ // colour exactly the flick that is already there
+      const sh=shift[EYES[i].g],wm=mask('wg'+i,Math.max(.8,w*.008),x=>{for(const[px,py]of found.pix)x.fillRect(px+sh[0]-.5,py+sh[1]-.5,2,2);
+        x.lineWidth=Math.max(1.5,th*.7);x.beginPath();x.moveTo(...up[1]);x.lineTo(...up[0]);x.stroke()});
+      paint(wm,s.col,Math.min(1,s.a*1.1),0);
+    }
+  });
+  if(s=on('rimel'))E.forEach((e,i)=>{
+    const {n,w,ax}=e,up=lashLine(e),count=[18,20,30,22,24,36][s.s],long=[.12,.2,.17,.21,.19,.25][s.s],thick=[.014,.014,.022,.018,.017,.024][s.s];
+    const at=t=>{const f=t*8,k=Math.min(7,Math.floor(f));return mix(up[k],up[k+1],f-k)};
+    const lash=(x,p,q,z,t)=>{const d=nrm(sub(z,p)),v=[-d[1]*t/2,d[0]*t/2];x.beginPath();x.moveTo(...add(p,v));x.quadraticCurveTo(...add(q,v,.5),...z);x.quadraticCurveTo(...add(q,v,-.5),...add(p,v,-1));x.fill()};
+    const m=mask('ms'+i+s.s,Math.max(.5,w*.004),x=>{
+      for(let k=0;k<count;k++){const t=.02+.84*k/(count-1),p=at(t),r=Math.abs(Math.sin(k*12.9898)*43758.5)%1;
+        const shape=s.s===3?1-Math.abs(t-.45)*.9:s.s===4?1.3-t*1.1:1-t*.55,l=w*long*shape*(.82+.3*r),side=(.7-t)*1.05;
+        lash(x,p,add(add(p,n,l*.5),ax,l*side*.35),add(add(p,n,l*.85),ax,l*side),Math.max(1.2,w*thick))}
+      for(let k=0;k<12;k++){const p=e.lo[3+Math.floor(k*5/12)],q=e.lo[4+Math.floor(k*5/12)],a=mix(p,q,(k*5/12)%1),l=w*long*.3;
+        lash(x,a,add(add(a,n,-l*.6),ax,l*.2),add(add(a,n,-l),ax,l*.55),Math.max(.8,w*thick*.55))}
+    });
+    paint(m,s.col,s.a*.8,0);
+  });
+  {const o=LIPO.map(i=>P(i,'m')),inner=LIPI.map(i=>P(i,'m'));
+  const open=len(sub(P(13),P(14)))>u*.06;
+  const lipPath=x=>{x.beginPath();path(x,o);if(open)path(x,inner)};
+  if(s=on('batom')){
+    const m=mask('lp',u*.01,x=>{lipPath(x);x.fill('evenodd')});
+    // soft local brightness, so the colour is even but keeps the lip's own creases and shine
+    const[x0,y0,x1,y1]=m.box,bw=x1-x0+1,bh=y1-y0+1,r=Math.max(2,Math.round(u*.035)),sum=new Float64Array((bw+1)*(bh+1)),cnt=new Float64Array((bw+1)*(bh+1));
+    let tot=0,num=0;
+    for(let y=0;y<bh;y++){let rs=0,rc=0;for(let x=0;x<bw;x++){const i=(y+y0)*F.w+x+x0;if(m[i]>200){const l=lum(((y+y0+F.y)*W+x+x0+F.x)*4);rs+=l;rc++;tot+=l;num++}
+      const q=(y+1)*(bw+1)+x+1;sum[q]=sum[q-bw-1]+rs;cnt[q]=cnt[q-bw-1]+rc}}
+    const meanL=num?tot/num:lipL;
+    const local=i=>{const x=i%F.w-x0,y=(i/F.w|0)-y0,a=Math.max(0,x-r),b=Math.min(bw,x+r+1),c=Math.max(0,y-r),d=Math.min(bh,y+r+1),W1=bw+1;
+      const n=cnt[d*W1+b]-cnt[c*W1+b]-cnt[d*W1+a]+cnt[c*W1+a];return n?(sum[d*W1+b]-sum[c*W1+b]-sum[d*W1+a]+sum[c*W1+a])/n:meanL};
+    const shine=[.5,0,1.5,.9,2,.4,.4][s.s],detail=[.75,.55,.9,.7,1.5,1,.7][s.s],cover=[.97,.97,.9,.97,.95,.55,.97][s.s];
+    const vals=new Float32Array(bw*bh);each(m,1,0,(j,a,i)=>vals[(((i/F.w|0)-y0)*bw)+i%F.w-x0]=lum(j));
+    const inside=s.s===6?mask('om',u*.04,stroke([P(61,'m'),P(13,'m'),P(291,'m')],u*.09)):null;
+    each(m,s.a*cover,1,(j,a,i)=>{const dim=inside?1-.4*inside[i]/255:1;const l=vals[(((i/F.w|0)-y0)*bw)+i%F.w-x0],lo=Math.max(20,local(i));
+      const deepen=lumRef()<125&&.3*s.col[0]+.59*s.col[1]+.11*s.col[2]<150?Math.max(.8,lumRef()/125):1;
+      const f=deepen*.9*Math.pow(Math.max(.55,Math.min(1.25,lo/meanL)),.45)*(1+detail*Math.max(-.4,Math.min(.35,(l-lo)/lo))),g=Math.max(0,l-lo*1.12)*shine;
+      for(let c=0;c<3;c++){const tone=inside?s.col[c]*dim+(1-dim)*40:s.col[c];const base_c=inside?tone*.55+ref[c]*.45*(1-inside[i]/255)+tone*.45*(inside[i]/255):tone;D[j+c]+=(Math.min(255,base_c*f+g)-D[j+c])*a}});
+    if(s.s===2||s.s===3)glow(mask('gl',u*.014,stroke([mix(P(84,'m'),P(17,'m'),.1),mix(P(17,'m'),P(14,'m'),.45),P(314,'m')],u*.022)),[255,240,240],s.a*(s.s===2?.4:.2),0);
+  }
+  if(s=on('contornolabial'))pigment(mask('ll',u*.009,x=>{x.lineWidth=u*.028;x.beginPath();path(x,o);x.stroke()}),s.col,s.a*.85,1);
+  }
+  return img;
+}
+
+/* ---------- display ---------- */
+let crop;
+function draw(){
+  if(!src)return;
+  F=F||frame();
+  const kind=adjust?'rosto':full?'foto':group==='Visuais'?'rosto':(FOCUS[tab]||'rosto');
+  crop=area(kind);
+  if(kind!=='foto'){const st=$('#stage'),R=st.clientWidth/(st.clientHeight||1);let{x,y,w,h}=crop;const cx=x+w/2,cy=y+h/2;
+    if(w/h>R)h=w/R;else w=h*R;const k=Math.min(1,W/w,H/h);w*=k;h*=k;crop={x:Math.max(0,Math.min(W-w,cx-w/2)),y:Math.max(0,Math.min(H-h,cy-h/2)),w,h}}
+  $('#full').textContent=full?'Aproximar':'Foto inteira';
+  view.width=crop.w;view.height=crop.h;
+  vx.drawImage(showBefore?src:out,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
+  if(adjust)handles().forEach(([g,p,n])=>{const r=view.width*.045,x=p[0]-crop.x,y=p[1]-crop.y;vx.beginPath();vx.arc(x,y,r,0,7);vx.strokeStyle='#fff';vx.lineWidth=r*.2;vx.setLineDash([r*.5,r*.3]);vx.stroke();vx.setLineDash([])});
+}
+const handles=()=>[['e0',mid([P(33,'e0'),P(133,'e0')])],['e1',mid([P(263,'e1'),P(362,'e1')])],['m',mid([P(61,'m'),P(291,'m')])]];
+let drag=null;
+const pos=e=>{const r=view.getBoundingClientRect();return[crop.x+(e.clientX-r.left)*crop.w/r.width,crop.y+(e.clientY-r.top)*crop.h/r.height]};
+view.onpointerdown=e=>{if(!adjust)return;const p=pos(e),h=handles().map(([g,q])=>[g,len(sub(p,q))]).sort((a,b)=>a[1]-b[1])[0];
+  if(h[1]<F.u*.6){drag={g:h[0],from:p,start:[...shift[h[0]]]};view.setPointerCapture(e.pointerId)}};
+view.onpointermove=e=>{if(!drag)return;const d=sub(pos(e),drag.from);shift[drag.g]=add(drag.start,d);cache={skin:cache.skin};jobL++;jobS++;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+view.onpointerup=view.onpointercancel=()=>{if(drag){drag=null;thumbsLooks();thumbsStyles()}};
+function adjustOff(){if(adjust)$('#adj').onclick()}
+$('#adj').onclick=()=>{if(!src)return say('Escolha uma foto primeiro.');adjust=!adjust;$('#adj').classList.toggle('on',adjust);$('#done').hidden=!adjust;view.style.touchAction=adjust?'none':'pan-y';say(adjust&&src?'Arraste os círculos para encaixar olhos e boca.':'');draw()};
+$('#full').onclick=()=>{full=!full;draw()};
+const B=$('#before'),hold=v=>{showBefore=v;draw()};
+B.onpointerdown=()=>hold(true);B.onpointerup=B.onpointerleave=B.onpointercancel=()=>hold(false);
+B.onkeydown=e=>{if(e.key===' ')hold(true)};B.onkeyup=()=>hold(false);B.oncontextmenu=e=>e.preventDefault();B.style.userSelect=B.style.webkitUserSelect='none';
+$('#done').onclick=()=>{$('#adj').onclick()};
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(draw,100)});
+ui();
+</script>
+<script>
+/* ---------- personal colour analysis (12 seasons), saved styles, compare and collage ---------- */
+// name, temperature(-1 cool..1 warm), depth(-1 light..1 deep), clarity(-1 soft..1 bright), text, clothes, makeup
+const SEASONS=[
+['Primavera Clara',.5,-1,.2,'Quente, clara e luminosa.','Pêssego #F7B99A;Coral claro #F58F7C;Amarelo manteiga #F6DC8A;Verde maçã #A9CF6B;Água #7FCFC4;Azul céu #86BDE6;Marfim #F5EBD5;Camel claro #C9A06C',
+ 'Champanhe,Pêssego,Ouro claro,Caramelo|Nude pêssego,Coral,Salmão,Rosa claro|Pêssego claro,Coral claro,Damasco|Champanhe|Marrom'],
+['Primavera Quente',1,-.3,.3,'Dourada, quente e viva.','Coral #F26B52;Tangerina #F28C28;Dourado #E0AC2B;Verde folha #6FA03C;Turquesa #1FAFA5;Vermelho tomate #DE3B2B;Creme #F3E2BC;Caramelo #B5763A',
+ 'Ouro claro,Dourado,Mel,Cobre|Coral,Coral vivo,Vermelho alaranjado,Damasco|Pêssego,Coral,Tangerina|Dourado|Marrom'],
+['Primavera Brilhante',.4,0,1,'Quente, limpa e contrastante.','Vermelho vivo #E5202E;Coral neon #FF6552;Pink quente #F0407F;Esmeralda #009E73;Turquesa #00B5C8;Azul royal #2550C8;Amarelo sol #FFD21F;Marfim #FBF3E0',
+ 'Champanhe,Dourado,Turquesa,Chocolate|Coral vivo,Vermelho cereja,Rosa pink,Vermelho alaranjado|Coral,Rosa,Tangerina|Champanhe|Preto'],
+['Verão Claro',-.5,-1,-.2,'Fria, clara e delicada.','Rosa bebê #EDB7C4;Lavanda #B9A7D6;Azul serenity #92A8D1;Menta #A8D8C8;Framboesa suave #C25B7A;Cinza pérola #C9C9CF;Off-white #F2F0EE;Azul jeans #6F8FB5',
+ 'Pérola,Rosa bebê,Lavanda,Taupe|Rosa claro,Rosa antigo,Nude rosado,Rosa bebê|Rosa bebê,Rosa seco,Lilás|Pérola|Grafite'],
+['Verão Frio',-1,-.2,-.2,'Fria, equilibrada e elegante.','Framboesa #B03A68;Ameixa suave #8A5078;Azul marinho suave #3C4C78;Azul hortênsia #7B8FC4;Verde-água frio #4E9A94;Malva #A8788C;Cinza azulado #8A92A0;Branco suave #EEECEC',
+ 'Taupe,Malva,Prata,Azul marinho|Malva,Berry,Rosa queimado,Framboesa|Rosa,Malva,Rosa seco|Rosado|Grafite'],
+['Verão Suave',-.4,0,-1,'Neutra para fria, suave e esfumada.','Rosa seco #B98088;Malva #967488;Azul petróleo suave #52808C;Sálvia #93A58C;Azul acinzentado #7488A4;Cacau #8A6C66;Taupe #A09088;Off-white #ECE8E2',
+ 'Taupe,Rosa seco,Malva,Fendi|Nude mauve,Rosa antigo,Malva,Rosa queimado|Rosa seco,Malva,Rosé|Rosado|Café'],
+['Outono Suave',.4,0,-1,'Quente para neutra, macia e terrosa.','Terracota rosada #B9735E;Salmão queimado #C8806A;Oliva suave #8A8656;Sálvia #9AA080;Petróleo suave #4C7C78;Camel #B08A5E;Taupe quente #9A8070;Creme #EEE3CC',
+ 'Areia,Nude,Caramelo,Rosé gold|Nude,Nude rosado,Terracota,Rosa queimado|Damasco,Nude,Canela|Champanhe|Marrom'],
+['Outono Quente',1,.3,-.3,'Dourada, rica e terrosa.','Ferrugem #A8481C;Terracota #B8562E;Mostarda #C99A1E;Verde oliva #6C7020;Verde musgo #46582C;Petróleo #14606A;Chocolate #5C361C;Creme dourado #EEDAAA',
+ 'Dourado,Bronze,Cobre,Verde oliva|Terracota,Tijolo,Ferrugem,Caramelo|Canela,Terracota,Tijolo|Bronze|Café'],
+['Outono Profundo',.5,1,0,'Quente, escura e intensa.','Vinho quente #6E1F2A;Tijolo #94331E;Mostarda escura #A87A14;Verde floresta #20482C;Petróleo profundo #0E4854;Berinjela #46203C;Café #38221A;Marfim quente #EFE2C6',
+ 'Bronze,Cobre,Chocolate,Ouro velho|Tijolo,Vermelho escuro,Marsala,Marrom|Terracota,Canela,Tijolo|Dourado|Café'],
+['Inverno Profundo',-.4,1,.3,'Fria para neutra, escura e marcante.','Vinho #5E0F2C;Vermelho rubi #9B0F30;Azul marinho #16224E;Esmeralda #006650;Roxo #4A1D6A;Pink escuro #A8145C;Preto #111114;Branco #F7F7F7',
+ 'Chumbo,Ameixa,Azul marinho,Café|Vinho,Vermelho rubi,Berry,Ameixa|Cereja,Berry,Ameixa|Champanhe|Preto'],
+['Inverno Frio',-1,.4,.5,'Fria, nítida e sofisticada.','Pink azulado #C8106E;Vermelho cereja #B80C34;Azul royal #1C3C9C;Azul gelo #C4DCF0;Esmeralda fria #007060;Violeta #5A2C8C;Cinza chumbo #4A4C54;Branco puro #FFFFFF',
+ 'Prata,Chumbo,Azul royal,Violeta|Vermelho cereja,Magenta,Framboesa,Pink choque|Pink,Framboesa,Rosa neon|Gelo|Preto'],
+['Inverno Brilhante',-.4,.4,1,'Contraste alto e cores puras.','Pink choque #E4127C;Vermelho puro #D4062C;Azul elétrico #1436D2;Turquesa #00A8B8;Esmeralda #00885C;Roxo vivo #6C20A8;Preto #0C0C0E;Branco #FFFFFF',
+ 'Prata,Azul cobalto,Preto,Pérola|Vermelho,Pink choque,Fúcsia,Vermelho cereja|Pink,Rosa neon,Cereja|Gelo|Preto']
+];
+const hexList=s=>s.split(';').map(x=>{const i=x.lastIndexOf(' ');return[x.slice(0,i),x.slice(i+1)]});
+const DEEP={ // sombra|batom|blush|iluminador|delineador, for brown and black skin
+  w:'Ouro vivo,Cobre intenso,Bronze escuro,Laranja ouro|Nude canela,Tijolo escuro,Vermelho fogo,Nude mocha|Laranja vivo,Cobre quente,Telha escura|Ouro intenso|Preto',
+  n:'Ouro vivo,Bronze escuro,Rubi,Cobre intenso|Nude mocha,Vinho escuro,Vermelho fogo,Mogno|Vermelho queimado,Telha escura,Pink intenso|Bronze dourado|Preto',
+  c:'Roxo intenso,Rubi,Azul elétrico,Chumbo|Ameixa escura,Pink vibrante,Vinho escuro,Fúcsia intenso|Fúcsia,Uva,Pink intenso|Ouro rubi|Preto'};
+const tones=n=>{const s=SEASONS[n],deep=reading&&reading.level>=3,src_=deep?DEEP[s[1]>.2?'w':s[1]<-.2?'c':'n']:s[6];
+  const[sombra,batom,blush,iluminador,delineador]=src_.split('|').map(x=>x.split(','));return{sombra,batom,blush,iluminador,delineador}};
+let season=null,reading=null;
+
+function lab([r,g,b]){const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};r=f(r);g=f(g);b=f(b);
+  const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116,x=t((.4124*r+.3576*g+.1805*b)/.95047),y=t(.2126*r+.7152*g+.0722*b),z=t((.0193*r+.1192*g+.9505*b)/1.08883);
+  return{L:116*y-16,a:500*(x-y),b:200*(y-z)}}
+const px=(x,y)=>{const j=(Math.round(y)*W+Math.round(x))*4,d=base.data;return[d[j],d[j+1],d[j+2]]};
+const inside=(x,y)=>x>=0&&y>=0&&x<W-1&&y<H-1;
+const sum3=p=>p[0]+p[1]+p[2];
+const median=a=>{if(!a.length)return null;return[0,1,2].map(c=>a.map(p=>p[c]).sort((x,y)=>x-y)[a.length>>1])};
+const toHex=p=>'#'+p.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+function disc(c,r){const o=[];for(let y=-r;y<=r;y+=2)for(let x=-r;x<=r;x+=2)if(x*x+y*y<=r*r&&inside(c[0]+x,c[1]+y))o.push(px(c[0]+x,c[1]+y));return o}
+const mixLab=(p,q)=>Math.hypot(p.L-q.L,p.a-q.a,p.b-q.b);
+function cluster(list){ // the most common colour in a bag of pixels
+  const s=list.map(p=>({p,l:lab(p)})).sort((a,b)=>a.l.L-b.l.L);if(!s.length)return null;
+  let cs=[.15,.5,.85].map(q=>({...s[Math.floor(q*(s.length-1))].l})),groups;
+  for(let it=0;it<8;it++){groups=cs.map(()=>[]);for(const o of s){let bi=0,bd=1e9;cs.forEach((c,i)=>{const d=mixLab(o.l,c);if(d<bd){bd=d;bi=i}});groups[bi].push(o)}
+    cs=cs.map((c,i)=>{const g=groups[i];if(!g.length)return c;const m={L:0,a:0,b:0};g.forEach(o=>{m.L+=o.l.L/g.length;m.a+=o.l.a/g.length;m.b+=o.l.b/g.length});return m})}
+  return median(groups.sort((a,b)=>b.length-a.length)[0].map(o=>o.p));
+}
+function analyse(){
+  F=frame();const u=F.u;
+  // light and exposure correction from a pale, nearly neutral background
+  const white=[];for(let y=4;y<H*.7;y+=9)for(let x=4;x<W;x+=9){if(x>F.x&&x<F.x+F.w&&y>F.y)continue;const p=px(x,y),mx=Math.max(...p),mn=Math.min(...p);if(mn>150&&mx<250&&mx-mn<32)white.push(p)}
+  const wm=white.length>150?median(white):null,expo=wm?Math.pow(Math.max(.95,Math.min(1.2,228/(sum3(wm)/3))),.8):1;
+  const gain=wm?wm.map(v=>(1+(sum3(wm)/3/v-1)*.5)*expo):[1,1,1];
+  const fix=p=>p.map((v,i)=>Math.min(255,v*gain[i]));
+  // skin: the middle tones of several patches, leaving out shine, shadow and stray hair
+  const pool=[];for(const i of [151,9,199,175,50,280,117,346,172,397])pool.push(...disc(P(i),Math.round(u*.055)));
+  pool.sort((a,b)=>sum3(a)-sum3(b));const rawSkin=median(pool.slice(Math.floor(pool.length*.35),Math.floor(pool.length*.85)));
+  // hair: most common colour around the top and sides that is neither skin nor background
+  const edge=[];for(let x=2;x<W;x+=11){edge.push(px(x,2))}for(let y=2;y<H*.5;y+=11){edge.push(px(2,y),px(W-3,y))}
+  const bg=wm||null,skinLab=lab(rawSkin),c=mid([P(10),P(152)]),ring=[];
+  for(const i of OVAL){const p=P(i);if(p[1]>c[1]+u*.15)continue;for(const k of [1.07,1.13,1.2,1.28,1.38]){const q=add(c,sub(p,c),k);if(!inside(...q))continue;
+    const v=px(...q),l=lab(v);if(mixLab(l,skinLab)<14||bg&&mixLab(l,lab(bg))<16||Math.min(...v)>185)continue;ring.push(v)}}
+  const rawHair=cluster(ring)||[60,45,35];
+  // iris: a ring that skips the pupil, the reflections and the upper lid
+  const iris=[];for(const[ci,ei,g]of [[468,469,'e0'],[473,474,'e1']]){if(!pts[ci])continue;const r=len(sub(pts[ei],pts[ci])),o=P(ci,g);
+    for(let y=-r*.4;y<=r*.85;y+=1.5)for(let x=-r*.85;x<=r*.85;x+=1.5){const d=Math.hypot(x,y);if(d>r*.4&&d<r*.85&&inside(o[0]+x,o[1]+y))iris.push(px(o[0]+x,o[1]+y))}}
+  iris.sort((a,b)=>sum3(a)-sum3(b));
+  const rawEyes=median(iris.slice(Math.floor(iris.length*.3),Math.floor(iris.length*.8)))||[70,45,35];
+  return classify({skin:toHex(fix(rawSkin)),hair:toHex(fix(rawHair)),eyes:toHex(fix(rawEyes)),gain});
+}
+const SKIN=[['Muito clara','#F1D5C4'],['Clara','#E0B9A2'],['Média','#C8987A'],['Morena','#A9744F'],['Negra','#7E5038'],['Negra retinta','#523226']];
+const HAIR=[['Preto','#140E0C'],['Castanho escuro','#35231A'],['Castanho','#5A3B29'],['Castanho claro','#7E5A3E'],['Loiro escuro','#A07C52'],['Loiro','#CBA874'],['Ruivo','#8E3E1E'],['Grisalho','#98928E']];
+const EYE=[['Castanho escuro','#2C1A12'],['Castanho','#5A3620'],['Mel','#8A5C26'],['Verde','#5E6A44'],['Azul','#4E6C8C'],['Cinza','#70767C']];
+const rgbOf=h=>hex(h);
+function skinLevel(h){const l=lab(rgbOf(h)),ita=Math.atan2(l.L-50,Math.max(1,l.b))*180/Math.PI;return ita>52?0:ita>38?1:ita>22?2:ita>0?3:ita>-35?4:5}
+function hairName(h){const l=lab(rgbOf(h)),C=Math.hypot(l.a,l.b);
+  if(l.a>13&&l.b>16&&l.L>22)return'Ruivo';if(C<7&&l.L>42)return'Grisalho';
+  return l.L<12?'Preto':l.L<24?'Castanho escuro':l.L<37?'Castanho':l.L<49?'Castanho claro':l.L<63?'Loiro escuro':'Loiro'}
+function eyeName(h){const l=lab(rgbOf(h)),C=Math.hypot(l.a,l.b);
+  if(l.L>28){if(l.b<-3)return'Azul';if(C<8)return'Cinza';if(l.a<2&&l.b>5)return'Verde';if(l.L>34&&l.b>18)return'Mel'}
+  return l.L<20?'Castanho escuro':'Castanho'}
+const clamp=v=>Math.max(-1,Math.min(1,v));
+function classify(r){
+  const S=lab(rgbOf(r.skin)),Hh=lab(rgbOf(r.hair)),Ey=lab(rgbOf(r.eyes)),hue=Math.atan2(S.b,S.a)*180/Math.PI;
+  r.level=r.pickedLevel!=null?r.pickedLevel:skinLevel(r.skin);
+  r.temp=r.answer!=null?r.answer:clamp((hue-53)/16+Math.max(0,Hh.b-4)/40);
+  // the skin leads; hair and eyes only fine-tune
+  r.depth=clamp([-1,-.7,-.2,.35,.8,1][r.level]*.65+clamp((40-Hh.L)/25)*.22+clamp((35-Ey.L)/18)*.13);
+  const diff=Math.abs(S.L-(Hh.L*.7+Ey.L*.3));r.contrast=diff>45?'Alto':diff>25?'Médio':'Baixo';
+  r.clarity=clamp((diff-[48,45,38,30,22,18][r.level])/18);
+  return r;
+}
+const rank=r=>SEASONS.map((s,i)=>[i,1.4*(s[1]-r.temp)**2+(s[2]-r.depth)**2+.6*(s[3]-r.clarity)**2]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+const words=r=>({t:r.temp>.3?'Quente':r.temp<-.3?'Frio':'Neutro',c:r.contrast});
+
+// three looks built from the season's own shades
+function suggested(){
+  if(season==null)return{};
+  const t=tones(season),o={},pick=(k,n,a,s=0)=>({c:Math.max(0,find(k,n)),a,s}),bz=SEASONS[season][1]>0;
+  const soft=reading&&reading.level<=1?.9:1,mk=(sh,bt,bl,shs,sha,bta,lashes)=>mine({pele:{c:0,a:45,s:0},sombra:pick('sombra',t.sombra[sh],sha,shs),delineador:pick('delineador',t.delineador[0],90,1),rimel:pick('rimel','Preto',80,lashes),
+    blush:pick('blush',t.blush[bl],Math.round((reading&&reading.level>=3?50:40)*soft)),batom:pick('batom',t.batom[bt],bta),iluminador:pick('iluminador',t.iluminador[0],50),contorno:pick('contorno',reading&&reading.level>=4?'Espresso':reading&&reading.level===3?'Cacau':bz?'Bronzer':'Neutro',35)});
+  o['Sua cartela: leve']=mk(0,0,0,0,60,60,1);o['Sua cartela: madrinha']=mk(1,1,1,2,70,75,3);o['Sua cartela: noite']=mk(3,2,2,1,75,85,2);
+  return o;
+}
+
+/* ---------- full-screen sheets ---------- */
+const sheet=$('#sheet'),body=$('#sheetBody');
+function open_(title){$('#sheetPhoto').hidden=true;$('#sheetClose').hidden=false;$('#sheetTitle').textContent=title;body.textContent='';sheet.hidden=false;body.scrollTop=0}
+const locked=()=>document.body.classList.contains('locked');
+const close_=()=>{sheet.hidden=true;$('#sheetPhoto').hidden=true;$('#sheetClose').hidden=false;jobC++;draw()};
+$('#sheetClose').onclick=close_;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden&&!locked())close_()});
+function dot(p,name,color,sub_){const d=el(p,'div','tone'),i=el(d,'i');i.style.background=color;el(d,'span','',name);if(sub_)el(d,'small','',sub_)}
+let fixing=null;
+function redraw(){const y=body.scrollTop;colorimetry();body.scrollTop=y}
+function apply(){classify(reading);season=rank(reading)[0];shownTab='';rebuildLooks();redraw()}
+function colorimetry(){
+  open_('Sua colorimetria');
+  const r=reading,w=words(r),s=SEASONS[season],order=rank(r);
+  $('#sheetClose').hidden=locked();$('#sheetPhoto').hidden=!locked();
+  const me=el(body,'canvas','me'),a_=area('rosto');me.width=520;me.height=Math.round(520*a_.h/a_.w);me.getContext('2d').drawImage(src,a_.x,a_.y,a_.w,a_.h,0,0,me.width,me.height);me.setAttribute('aria-label','Sua foto');
+  el(body,'p','mu','Estimativa feita pela foto, no seu aparelho. Luz amarelada, filtro ou cabelo tingido podem mudar o resultado.');
+  el(body,'h3','','O que encontrei na foto (toque para corrigir)');const a=el(body,'div','tones three');
+  const names={skin:SKIN[r.level][0],hair:r.hairPick||hairName(r.hair),eyes:r.eyePick||eyeName(r.eyes)},label_={skin:'Pele',hair:'Cabelo',eyes:'Olhos'};
+  for(const k in label_){const b=el(a,'button','tone'+(fixing===k?' sel':'')),i_=el(b,'i');i_.style.background=r[k];el(b,'small','',label_[k]);el(b,'span','',names[k]);
+    b.onclick=()=>{fixing=fixing===k?null:k;redraw()}}
+  if(fixing){const box=el(body,'div','fix');el(box,'div','mu','Toque na foto acima, em cima de '+{skin:'uma parte da pele sem brilho',hair:'uma mecha do cabelo',eyes:'a parte colorida do olho'}[fixing]+', ou escolha abaixo.');
+    const ch=el(box,'div','chips');({skin:SKIN,hair:HAIR,eyes:EYE})[fixing].forEach(([n,h],i_)=>{const b=el(ch,'button',n===names[fixing]?'on':'',n),d=el(b,'i');d.style.background=h;
+      b.onclick=()=>{r[fixing]=h;if(fixing==='skin')r.pickedLevel=i_;if(fixing==='hair')r.hairPick=n;if(fixing==='eyes')r.eyePick=n;apply()}})}
+  me.onclick=e=>{if(!fixing)return;const b=me.getBoundingClientRect(),q=[a_.x+(e.clientX-b.left)/b.width*a_.w,a_.y+(e.clientY-b.top)/b.height*a_.h];
+    const v=median(disc(q,Math.max(3,Math.round(F.u*(fixing==='eyes'?.018:.04)))));if(!v)return;r[fixing]=toHex(v.map((c,i_)=>Math.min(255,c*r.gain[i_])));
+    if(fixing==='skin')r.pickedLevel=null;if(fixing==='hair')r.hairPick=null;if(fixing==='eyes')r.eyePick=null;apply()};
+  const t=el(body,'div','traits');[['Subtom',w.t],['Tom de pele',SKIN[r.level][0]],['Contraste',w.c]].forEach(([k,v])=>{const d=el(t,'div');el(d,'small','',k);el(d,'b','',v)});
+  el(body,'h3','','Confira o subtom: qual metal ilumina mais o seu rosto?');
+  const q=el(body,'div','chips');[['Dourado (quente)',.7],['Os dois (neutro)',0],['Prata (frio)',-.7]].forEach(([n,v])=>{const b=el(q,'button',r.answer===v?'on':'',n);b.onclick=()=>{
+    r.answer=v;apply()}});
+  const card=el(body,'div','season');el(card,'small','',season===order[0]?'Sua cartela provável':'Cartela escolhida por você');el(card,'h2','',s[0]);el(card,'div','',s[4]);
+  if(season===order[0])el(card,'small','','Segunda possibilidade: '+SEASONS[order[1]][0]);
+  el(body,'h3','','Cores que valorizam (roupas e acessórios)');const cl=el(body,'div','tones');hexList(s[5]).forEach(([n,h])=>dot(cl,n,h));
+  const tn=tones(season),label={batom:'Batons',blush:'Blushes',sombra:'Sombras',iluminador:'Iluminador',delineador:'Delineador'};
+  for(const k in label){el(body,'h3','',label[k]);const g=el(body,'div','tones');tn[k].forEach(n=>{const i=find(k,n);if(i>=0)dot(g,n,CATS[k].c[i][1])})}
+  el(body,'h3','','Não parece você? Escolha outra cartela');
+  const all=el(body,'div','chips');SEASONS.forEach((x,i)=>{const b=el(all,'button',i===season?'on':'',x[0]);b.onclick=()=>{season=i;shownTab='';rebuildLooks();colorimetry()}});
+  const go_=el(body,'button','on cta','Começar a maquiagem com meus tons');
+  go_.onclick=()=>{document.body.classList.remove('locked');close_();remember();const looks=suggested();state=looks['Sua cartela: madrinha'];lookName='Sua cartela: madrinha';rebuildLooks();go('Visuais');render()};
+}
+function rebuildLooks(){
+  for(const n in LOOKS)if(n.startsWith('Sua cartela'))delete LOOKS[n];
+  const rest={...LOOKS},mineL=suggested();for(const n in LOOKS)delete LOOKS[n];Object.assign(LOOKS,mineL,rest);
+  $('#looks').textContent='';ui();thumbsLooks();
+}
+function onPhoto(){
+  fixing=null;document.body.classList.add('locked');reading=analyse();season=rank(reading)[0];shownTab='';rebuildLooks();colorimetry();
+}
+
+/* ---------- saved styles ---------- */
+let saved=[],store=null,jobM=0;
+const LS='provador-estilos';
+const localRead=()=>{try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return[]}};
+const localWrite=()=>{try{localStorage.setItem(LS,JSON.stringify(saved));return true}catch(e){return false}};
+(async()=>{
+  try{const db=window.claude&&await window.claude.use('db'),user=window.claude&&await window.claude.use('user');
+    if(db&&user){const col=db.collection('data/users/'+await user.id());store=col;
+      col.onSnapshot(s=>{saved=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);listSaved()},()=>{store=null;saved=localRead();listSaved()});return}
+  }catch(e){}
+  saved=localRead();listSaved();
+})();
+function toast(t){say(t);clearTimeout(toast.t);toast.t=setTimeout(()=>say(''),2800)}
+async function saveStyle(){
+  const item={name:'Estilo '+(saved.reduce((m,s)=>Math.max(m,+((s.name||'').match(/\d+$/)||[0])[0]),0)+1),state:copy(state),ts:Date.now()},id='e'+item.ts;
+  try{if(store)await store.doc(id).set(item);else{saved.push({id,...item});if(!localWrite())throw 0;listSaved()}toast(item.name+' salvo. Ele fica em Visuais prontos.')}
+  catch(e){toast('Não consegui salvar o estilo.')}
+}
+$('#fav').onclick=()=>{
+  if(!src)return toast('Escolha uma foto primeiro.');
+  open_('Salvar');
+  const opt=(t,d,f)=>{const b=el(body,'button','wide');el(b,'div','',t);el(b,'div','mu',d);b.onclick=f};
+  opt('Salvar este estilo','Guarda a maquiagem para usar depois',()=>{close_();saveStyle()});
+  opt('Baixar a foto','A imagem com a maquiagem atual',()=>{close_();saveCanvas(out,'minha-maquiagem.jpg')});
+  opt('Comparar em colagem','Até 4 estilos na mesma foto',compare);
+};
+async function removeSaved(id){try{if(store)await store.doc(id).delete();else{saved=saved.filter(s=>s.id!==id);localWrite();listSaved()}}catch(e){toast('Não consegui apagar.')}}
+async function listSaved(){
+  const box=$('#mine'),j=++jobM;box.textContent='';$('#mineBox').hidden=!saved.length;
+  const cards=saved.map(s=>{const w=el(box,'div','fav'),b=el(w,'button','card');el(b,'canvas').width=1;el(b,'span','',s.name);
+    b.onclick=()=>{if(!src)return toast('Escolha uma foto primeiro.');remember();state=mine(copy(s.state));lookName='';ui();render()};
+    const x=el(w,'button','del','Apagar');x.onclick=()=>{if(x.dataset.sure)removeSaved(s.id);else{x.dataset.sure=1;x.textContent='Confirmar?'}};return[b,s]});
+  if(!src)return;
+  for(const[b,s]of cards){await pause();if(j!==jobM)return;const st=mine(copy(s.state));withState(st,()=>thumb(b.firstChild,st,'rosto',200))}
+}
+
+/* ---------- download ---------- */
+let downloads=null;
+(async()=>{try{downloads=window.claude&&await window.claude.use('downloads')}catch(e){}})();
+function saveCanvas(cv,filename){
+  cv.toBlob(async blob=>{
+    if(downloads){try{await downloads.save({filename,data:blob});return}catch(e){}}
+    else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
+    // fallback: show the picture so it can be long-pressed
+    open_('Salvar imagem');el(body,'p','mu','Toque e segure na imagem para salvar no celular.');const i=el(body,'img','full');i.src=cv.toDataURL('image/jpeg',.93);i.alt='Sua maquiagem';
+  },'image/jpeg',.93);
+}
+
+/* ---------- compare and collage ---------- */
+let picked=[],jobC=0;
+function options(){
+  const o=[{key:'antes',name:'Antes',st:{}},{key:'atual',name:'Agora',st:copy(state)}];
+  saved.forEach(s=>o.push({key:'s:'+s.id,name:s.name,st:mine(copy(s.state))}));
+  for(const n in LOOKS)if(n!=='Sem maquiagem')o.push({key:'l:'+n,name:n.replace('Sua cartela: ','Cartela '),st:mine(copy(LOOKS[n]))});
+  return o;
+}
+function compare(){
+  if(!src)return toast('Escolha uma foto primeiro.');
+  open_('Comparar e fazer colagem');
+  const all=options();picked=picked.filter(k=>all.some(o=>o.key===k));if(!picked.length)picked=['antes','atual'];
+  el(body,'p','mu','Escolha até 4. A colagem aparece abaixo.');
+  const chips=el(body,'div','chips'),cv=el(body,'canvas','collage'),dl=el(body,'button','on cta','Baixar colagem');
+  const paintC=async()=>{
+    const j=++jobC,sel_=picked.map(k=>all.find(o=>o.key===k)),n=sel_.length;dl.disabled=true;
+    if(!n){cv.width=1;cv.height=1;return}
+    const cols=n===1?1:2,rows=Math.ceil(n/cols),w=n===1?900:600,h=Math.round(w*1.275);
+    cv.width=cols*w;cv.height=rows*h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+    for(let i=0;i<n;i++){
+      await pause();if(j!==jobC)return;
+      const t=document.createElement('canvas'),o=sel_[i];withState(o.st,()=>thumb(t,o.st,'rosto',w));
+      const X=(i%cols)*w,Y=Math.floor(i/cols)*h,wide=n===3&&i===2?w/2:0;
+      const k=Math.max(w/t.width,h/t.height),sw=w/k,sh=h/k;x.drawImage(t,(t.width-sw)/2,(t.height-sh)/2,sw,sh,X+wide+3,Y+3,w-6,h-6);
+      x.font='600 30px system-ui,sans-serif';const tw=x.measureText(o.name).width;
+      x.fillStyle='#000a';x.fillRect(X+wide+14,Y+h-62,tw+28,46);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(o.name,X+wide+28,Y+h-39);
+    }
+    dl.disabled=false;
+  };
+  all.forEach(o=>{const b=el(chips,'button',picked.includes(o.key)?'on':'',o.name);b.onclick=()=>{
+    const i=picked.indexOf(o.key);if(i>=0)picked.splice(i,1);else if(picked.length<4)picked.push(o.key);else{b.textContent='Máximo 4';setTimeout(()=>b.textContent=o.name,1200);return}
+    b.classList.toggle('on',picked.includes(o.key));paintC()}});
+  dl.onclick=()=>saveCanvas(cv,'minha-colagem.jpg');
+  paintC();
+}
+$('#analysis').onclick=()=>src?colorimetry():toast('Escolha uma foto primeiro.');
+</script>
+</body></html>
