@@ -19,11 +19,11 @@ button:disabled{opacity:.4}button:focus-visible,label:focus-within{outline:2px s
 #bar{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:6px;padding:7px 10px 0}#bar button{padding:7px 2px;font-size:13px;font-weight:600}
 #mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--ln);border-radius:99px;padding:3px}#mode button{border:0;font-weight:700;font-size:14px;padding:8px 4px}
 #stage{position:relative;flex:0 0 37%;min-height:180px;margin:0 10px;background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-canvas#view{width:100%;height:100%;object-fit:contain;display:none;touch-action:none}
+canvas#view{width:100%;height:100%;object-fit:contain;display:none;touch-action:none;transform-origin:0 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #empty{text-align:center;padding:16px}h1{font:600 20px/1.2 Georgia,serif;margin:0 0 8px}#empty p{color:var(--mu);margin:0 0 10px}
-#stage>button{position:absolute;top:8px;padding:5px 11px;font-size:13px;user-select:none;-webkit-user-select:none}
+#stage>button{z-index:1;position:absolute;top:8px;padding:5px 11px;font-size:13px;user-select:none;-webkit-user-select:none}
 #full{left:8px}#before{right:8px}body:not(.ready) #stage>button{display:none}
-#msg{position:absolute;left:8px;right:8px;bottom:8px;background:#000c;color:#fff;border-radius:10px;padding:8px;text-align:center;display:none;font-size:13px}
+#msg{z-index:1;position:absolute;left:8px;right:8px;bottom:8px;background:#000c;color:#fff;border-radius:10px;padding:8px;text-align:center;display:none;font-size:13px}
 #stage>#done{top:auto;bottom:52px}
 nav{padding:7px 10px 0}#groups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:7px}#groups button{font-weight:600;padding:8px 2px;font-size:14px}
 #tabs{padding:8px 0 0}#tabs button{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px}
@@ -82,17 +82,17 @@ nav{padding:7px 10px 0}#groups{display:grid;grid-template-columns:repeat(3,1fr);
 const $=s=>document.querySelector(s);
 const has=()=>liner.some(Boolean);
 const CATS={
- sombra:{t:'Sombra',st:['Suave', 'Esfumado', 'Glitter', 'Côncavo marcado','Halo','Alongado'],c:[["Marfim", "#E8D3C0"], ["Baunilha", "#EFDDB8"], ["Champanhe", "#C9A184"], ["Areia", "#C4A08A"], ["Bege rosado", "#CDA79A"], ["Pêssego", "#D2916F"], ["Damasco", "#DA9A6A"], ["Nude", "#B98A72"], ["Taupe", "#97796C"], ["Fendi", "#A8948A"], ["Caramelo", "#A97048"], ["Mel", "#BC8440"], ["Canela", "#9C5A38"], ["Marrom", "#8A5A42"], ["Mogno", "#74342A"], ["Chocolate", "#6B4030"], ["Café", "#4A2D22"], ["Expresso", "#30201A"], ["Ouro claro", "#D8B46C"], ["Dourado", "#C0902E"], ["Ouro velho", "#9A7428"], ["Bronze", "#9C6230"], ["Cobre", "#B25A36"], ["Terracota", "#A8513A"], ["Ferrugem", "#94421E"], ["Laranja queimado", "#C0601E"], ["Rosa bebê", "#DC9FA6"], ["Rosa seco", "#B87880"], ["Rosé", "#C9737F"], ["Rosé gold", "#C27F6C"], ["Coral", "#CF6B5C"], ["Salmão", "#DC8472"], ["Pink", "#B8447A"], ["Fúcsia", "#B0207A"], ["Cereja", "#96182E"], ["Lavanda", "#9884B4"], ["Lilás", "#B48CC0"], ["Malva", "#8E5878"], ["Violeta", "#6E48A8"], ["Roxo", "#5C3478"], ["Berinjela", "#3E1E46"], ["Ameixa", "#5A2A4C"], ["Vinho", "#6E2840"], ["Marsala", "#7C3A3C"], ["Borgonha", "#520E22"], ["Azul bebê", "#9CC0E0"], ["Azul sereno", "#6C86B4"], ["Azul royal", "#2E4A9A"], ["Azul cobalto", "#0E3CB4"], ["Azul marinho", "#27396E"], ["Azul noite", "#141C3C"], ["Petróleo", "#1E5260"], ["Turquesa", "#1E8C94"], ["Menta", "#86C4A8"], ["Verde oliva", "#66663A"], ["Verde musgo", "#424A22"], ["Verde esmeralda", "#1E5A46"], ["Pérola", "#E4DCD8"], ["Prata", "#A4A4B2"], ["Grafite", "#7A7880"], ["Chumbo", "#5C5A66"], ["Preto", "#241E24"], ["Ouro vivo", "#E8AC1C"], ["Cobre intenso", "#C45414"], ["Laranja ouro", "#E87C10"], ["Bronze escuro", "#6C3C14"], ["Rubi", "#8C0E3C"], ["Pink metálico", "#D42C8C"], ["Azul elétrico", "#1450E0"], ["Verde vivo", "#0C8C54"], ["Roxo intenso", "#54149C"]],g:[[0, "Nudes e claros"], [10, "Marrons"], [18, "Dourados e acobreados"], [26, "Rosas e corais"], [35, "Roxos e vinhos"], [45, "Azuis e verdes"], [57, "Cinzas e metálicos"], [62, "Destaque na pele negra"]]},
- delineador:{t:'Delineador',st:['Fino', 'Gatinho', 'Marcante', 'Gatinho longo','x','Duplo','Inferior','Esfumado'],c:[["Preto", "#0F0C10"], ["Marrom", "#3B2218"], ["Café", "#24140E"], ["Grafite", "#383640"], ["Caramelo", "#8A5222"], ["Azul marinho", "#131F4A"], ["Azul royal", "#1C3590"], ["Azul céu", "#2C8CCC"], ["Turquesa", "#0E847C"], ["Verde", "#14402E"], ["Verde oliva", "#4E5418"], ["Roxo", "#36164E"], ["Lilás", "#8C5CB0"], ["Vinho", "#3E1020"], ["Vermelho", "#9C1420"], ["Rosa", "#C43C7C"], ["Dourado", "#B08428"], ["Bronze", "#6E4420"], ["Cobre", "#A4501E"], ["Prata", "#9C9CAC"], ["Rosé", "#B87068"], ["Branco", "#E8E4E2"], ["Ouro vivo", "#E0A414"], ["Azul elétrico", "#1048E8"], ["Pink vivo", "#E01C7C"], ["Laranja", "#E8600C"]],g:[[0, "Clássicos"], [5, "Coloridos"], [16, "Metálicos e claros"], [22, "Destaque na pele negra"]]},
+ sombra:{t:'Sombra',st:['Suave', 'Esfumado', 'Glitter', 'Côncavo marcado','Halo','Alongado'],c:[["Marfim", "#E8D3C0"], ["Baunilha", "#EFDDB8"], ["Champanhe", "#C9A184"], ["Areia", "#C4A08A"], ["Bege rosado", "#CDA79A"], ["Pêssego", "#D2916F"], ["Damasco", "#DA9A6A"], ["Nude", "#B98A72"], ["Taupe", "#97796C"], ["Fendi", "#A8948A"], ["Caramelo", "#A97048"], ["Mel", "#BC8440"], ["Canela", "#9C5A38"], ["Marrom", "#8A5A42"], ["Mogno", "#74342A"], ["Chocolate", "#6B4030"], ["Café", "#4A2D22"], ["Expresso", "#30201A"], ["Ouro claro", "#D8B46C"], ["Dourado", "#C0902E"], ["Ouro velho", "#9A7428"], ["Bronze", "#9C6230"], ["Cobre", "#B25A36"], ["Terracota", "#A8513A"], ["Ferrugem", "#94421E"], ["Laranja queimado", "#C0601E"], ["Rosa bebê", "#DC9FA6"], ["Rosa seco", "#B87880"], ["Rosé", "#C9737F"], ["Rosé gold", "#C27F6C"], ["Coral", "#CF6B5C"], ["Salmão", "#DC8472"], ["Pink", "#B8447A"], ["Fúcsia", "#B0207A"], ["Cereja", "#96182E"], ["Lavanda", "#9884B4"], ["Lilás", "#B48CC0"], ["Malva", "#8E5878"], ["Violeta", "#6E48A8"], ["Roxo", "#5C3478"], ["Berinjela", "#3E1E46"], ["Ameixa", "#5A2A4C"], ["Vinho", "#6E2840"], ["Marsala", "#7C3A3C"], ["Borgonha", "#520E22"], ["Azul bebê", "#9CC0E0"], ["Azul sereno", "#6C86B4"], ["Azul royal", "#2E4A9A"], ["Azul cobalto", "#0E3CB4"], ["Azul marinho", "#27396E"], ["Azul noite", "#141C3C"], ["Petróleo", "#1E5260"], ["Turquesa", "#1E8C94"], ["Menta", "#86C4A8"], ["Verde oliva", "#66663A"], ["Verde musgo", "#424A22"], ["Verde esmeralda", "#1E5A46"], ["Pérola", "#E4DCD8"], ["Prata", "#A4A4B2"], ["Grafite", "#7A7880"], ["Chumbo", "#5C5A66"], ["Preto", "#241E24"], ["Ouro vivo", "#E8AC1C"], ["Cobre intenso", "#C45414"], ["Laranja ouro", "#E87C10"], ["Bronze escuro", "#6C3C14"], ["Rubi", "#8C0E3C"], ["Pink metálico", "#D42C8C"], ["Azul elétrico", "#1450E0"], ["Verde vivo", "#0C8C54"], ["Roxo intenso", "#54149C"]],g:[[0, "Nudes e claros"], [10, "Marrons"], [18, "Dourados e acobreados"], [26, "Rosas e corais"], [35, "Roxos e vinhos"], [45, "Azuis e verdes"], [57, "Cinzas e metálicos"], [62, "Cores intensas"]]},
+ delineador:{t:'Delineador',st:['Fino', 'Gatinho', 'Marcante', 'Gatinho longo','x','Duplo','Inferior','Esfumado'],c:[["Preto", "#0F0C10"], ["Marrom", "#3B2218"], ["Café", "#24140E"], ["Grafite", "#383640"], ["Caramelo", "#8A5222"], ["Azul marinho", "#131F4A"], ["Azul royal", "#1C3590"], ["Azul céu", "#2C8CCC"], ["Turquesa", "#0E847C"], ["Verde", "#14402E"], ["Verde oliva", "#4E5418"], ["Roxo", "#36164E"], ["Lilás", "#8C5CB0"], ["Vinho", "#3E1020"], ["Vermelho", "#9C1420"], ["Rosa", "#C43C7C"], ["Dourado", "#B08428"], ["Bronze", "#6E4420"], ["Cobre", "#A4501E"], ["Prata", "#9C9CAC"], ["Rosé", "#B87068"], ["Branco", "#E8E4E2"], ["Ouro vivo", "#E0A414"], ["Azul elétrico", "#1048E8"], ["Pink vivo", "#E01C7C"], ["Laranja", "#E8600C"]],g:[[0, "Clássicos"], [5, "Coloridos"], [16, "Metálicos e claros"], [22, "Cores intensas"]]},
  rimel:{t:'Rímel',st:['Natural', 'Alongado', 'Volume', 'Boneca','Gatinho','Dramático'],c:[["Preto", "#0F0C10"], ["Marrom", "#352015"], ["Castanho", "#503222"], ["Azul", "#16255A"], ["Azul royal", "#1C389C"], ["Vinho", "#3A1020"], ["Roxo", "#38185C"], ["Verde", "#0E3C2C"]],g:[[0, "Cores"]]},
- sobrancelha:{t:'Sobrancelha',st:['Natural','Preenchida','Marcada'],c:[["Loiro", "#AC8C68"], ["Loiro escuro", "#8A6C50"], ["Castanho claro", "#7A5844"], ["Caramelo", "#8C5C38"], ["Castanho", "#533A2C"], ["Castanho frio", "#483832"], ["Castanho escuro", "#3C2A20"], ["Ebano", "#261A16"], ["Preto", "#140E0E"], ["Acinzentado", "#544A48"], ["Avermelhado", "#6C3A28"], ["Ruivo", "#94461E"], ["Preto suave", "#1E1614"], ["Preto azulado", "#0E1016"], ["Café intenso", "#2A1810"]],g:[[0, "Tons"], [12, "Destaque na pele negra"]]},
- blush:{t:'Blush',st:['Maçãs', 'Elevado', 'Draping','Bronzeado','Baixo'],c:[["Pêssego claro", "#F0A688"], ["Pêssego", "#EC9575"], ["Damasco", "#E58660"], ["Coral claro", "#F4907C"], ["Coral", "#E8756A"], ["Salmão", "#E8806C"], ["Laranja queimado", "#D06A44"], ["Tangerina", "#EC7434"], ["Rosa bebê", "#EE9AAA"], ["Rosa", "#E8798F"], ["Rosa seco", "#C87682"], ["Pink", "#E05684"], ["Rosa neon", "#F44C8C"], ["Rosé", "#CF7C7E"], ["Malva", "#B8667C"], ["Lilás", "#BC7CAC"], ["Nude", "#C4826E"], ["Caramelo", "#BC7C48"], ["Terracota", "#C06C50"], ["Canela", "#AC6048"], ["Tijolo", "#A84C38"], ["Marrom rosado", "#9C5C58"], ["Framboesa", "#C74A68"], ["Cereja", "#B83A4C"], ["Vermelho", "#C4343C"], ["Vinho", "#7E2844"], ["Ameixa", "#96466A"], ["Berry", "#A43C64"], ["Laranja vivo", "#F46414"], ["Tangerina intensa", "#E8480C"], ["Telha escura", "#983016"], ["Vermelho queimado", "#A41C18"], ["Fúcsia", "#C8147C"], ["Pink intenso", "#D81C64"], ["Uva", "#6E1C56"], ["Vinho intenso", "#5C0E26"], ["Cobre quente", "#B4521C"]],g:[[0, "Pêssegos e corais"], [8, "Rosas"], [16, "Terrosos"], [22, "Intensos"], [28, "Destaque na pele negra"]]},
- contorno:{t:'Contorno',c:[["Bem suave", "#BC9480"], ["Suave", "#B08268"], ["Neutro", "#A07A68"], ["Médio", "#96664E"], ["Frio", "#8A6C62"], ["Taupe", "#8C7268"], ["Bronzer", "#B87048"], ["Bronzer dourado", "#B87C40"], ["Bronzer intenso", "#A05830"], ["Escuro", "#6C4434"], ["Cacau", "#5A3426"], ["Mogno", "#54261C"], ["Café", "#442A20"], ["Espresso", "#32201A"]],g:[[0, "Tons"], [10, "Destaque na pele negra"]]},
- iluminador:{t:'Iluminador',c:[["Pérola", "#FFF0EA"], ["Gelo", "#EAF0FF"], ["Diamante", "#FFFFFF"], ["Champanhe", "#FFE6C4"], ["Dourado", "#FFD494"], ["Ouro rosé", "#FFC8B0"], ["Bronze", "#F0B478"], ["Cobre", "#E89C70"], ["Rosado", "#FFD8E0"], ["Pêssego", "#FFD2B8"], ["Lilás", "#E8D8FF"], ["Azulado", "#D0E4FF"], ["Ouro intenso", "#E8A83C"], ["Bronze dourado", "#C8823C"], ["Cobre intenso", "#C06430"], ["Ouro rubi", "#D0705C"], ["Âmbar", "#D89028"]],g:[[0, "Tons"], [12, "Destaque na pele negra"]]},
- batom:{t:'Batom',st:['Cremoso', 'Matte', 'Gloss', 'Cetim','Metálico','Tint','Degradê'],c:[["Nude claro", "#C48878"], ["Nude pêssego", "#C88470"], ["Nude", "#B87764"], ["Nude rosado", "#B5676A"], ["Nude mauve", "#A46A70"], ["Nude marrom", "#9C604E"], ["Bege", "#AC7C66"], ["Caramelo", "#A8643C"], ["Toffee", "#94562E"], ["Pêssego", "#C9705C"], ["Damasco", "#D6783C"], ["Coral", "#D05446"], ["Coral vivo", "#E4482E"], ["Salmão", "#CE6C66"], ["Terracota", "#A95440"], ["Tijolo", "#94382A"], ["Cobre", "#A65436"], ["Ferrugem", "#8C3414"], ["Laranja", "#DC4E10"], ["Rosa bebê", "#D8949E"], ["Rosa claro", "#C47886"], ["Rosa chiclete", "#DC5C8C"], ["Rosa antigo", "#AC5C68"], ["Rosa queimado", "#A44E5A"], ["Rosa pink", "#C4466C"], ["Pink choque", "#CC1E6A"], ["Fúcsia", "#C4148C"], ["Magenta", "#A61C66"], ["Vermelho cereja", "#C40E2C"], ["Vermelho", "#A51424"], ["Vermelho alaranjado", "#BC2814"], ["Vermelho rubi", "#94062A"], ["Vermelho escuro", "#80101C"], ["Cereja", "#9C0E32"], ["Sangue", "#6E060C"], ["Malva", "#99536A"], ["Malva escuro", "#7A3E56"], ["Berry", "#8F3353"], ["Framboesa", "#A8224A"], ["Vinho", "#6C1830"], ["Marsala", "#7A2E34"], ["Borgonha", "#520A22"], ["Ameixa", "#56183E"], ["Uva", "#4C1E52"], ["Lilás", "#9C649C"], ["Roxo", "#5E2470"], ["Amora", "#40102E"], ["Marrom claro", "#8E5640"], ["Marrom", "#7C4234"], ["Marrom rosado", "#80424A"], ["Chocolate", "#54261C"], ["Café", "#3E1E16"], ["Nude mocha", "#8A5444"], ["Nude chocolate", "#70402E"], ["Nude canela", "#9A5236"], ["Caramelo escuro", "#7E4420"], ["Mogno", "#66261C"], ["Tijolo escuro", "#7C2414"], ["Vermelho fogo", "#D8200E"], ["Laranja vivo", "#F0560C"], ["Pink vibrante", "#E4147A"], ["Fúcsia intenso", "#B00A82"], ["Vinho escuro", "#4A0818"], ["Ameixa escura", "#3A0C2A"], ["Roxo uva", "#541A6C"], ["Chocolate amargo", "#3C180E"]],g:[[0, "Nudes"], [9, "Corais e terracotas"], [19, "Rosas"], [28, "Vermelhos"], [35, "Vinhos e roxos"], [47, "Marrons"], [52, "Destaque na pele negra"]]},
- contornolabial:{t:'Lápis de boca',c:[["Nude claro", "#AC7060"], ["Nude", "#98584A"], ["Rosado", "#944652"], ["Pink", "#9C1C50"], ["Coral", "#AC3C2C"], ["Terracota", "#843A2A"], ["Vermelho", "#7C0C18"], ["Berry", "#6A1C38"], ["Vinho", "#480C1E"], ["Ameixa", "#3A0E2C"], ["Marrom", "#5A2A1E"], ["Chocolate", "#38180E"], ["Café", "#3E2016"], ["Mogno", "#54180E"], ["Cacau", "#4E2A20"], ["Ameixa escura", "#2C081C"], ["Preto café", "#24120E"]],g:[[0, "Tons"], [12, "Destaque na pele negra"]]},
- base:{t:'Base',c:[["NC10", "#FED7B3"], ["NC13", "#F2D7AC"], ["NC5", "#ECCFA5"], ["NC12", "#ECCDA1"], ["NC16", "#F2C898"], ["NC17", "#EFCB9B"], ["NC15", "#E0C7A9"], ["NC18", "#F1C48E"], ["NC20", "#DABD98"], ["NC25", "#D9B78E"], ["NC37", "#D3B18A"], ["NC30", "#D3B486"], ["NC35", "#CFAE82"], ["NC40", "#D1AC7F"], ["NC42", "#CFA97A"], ["NC44", "#C8A176"], ["NC27", "#D7A463"], ["NC38", "#D7A463"], ["NC45", "#C5996F"], ["NC47", "#DB8750"], ["NC46", "#D5854F"], ["NC45.5", "#CF8E53"], ["NC50", "#B58459"], ["NC55", "#B28356"], ["NC58", "#9D683B"], ["NC60", "#98572A"], ["NW10", "#E4CDB8"], ["NW13", "#E0C8AE"], ["NW15", "#E0C1A2"], ["NW18", "#DCBDA4"], ["NW20", "#DBBDA0"], ["NW25", "#D5B193"], ["NW22", "#DAB28D"], ["NW30", "#D5AD88"], ["NW33", "#D1A88A"], ["NW35", "#CFA67E"], ["NW40", "#CBA276"], ["NW43", "#C4946A"], ["NW45", "#B9845A"], ["NW44", "#B28051"], ["NW47", "#AD7B50"], ["NW46", "#B27948"], ["NW55", "#A9734E"], ["NW48", "#A77247"], ["NW50", "#9F714E"], ["NW53", "#9C5024"], ["NW58", "#744E38"], ["NW57", "#893A1B"], ["NW60", "#673023"], ["105 Fair Ivory", "#FEEDE2"], ["110 Porcelain", "#FEEDDB"], ["112 Natural Ivory", "#F6E2D5"], ["115 Ivory", "#F8D3B8"], ["122 Creamy Beige", "#F2C8B0"], ["120 Classic Ivory", "#EDCAB4"], ["124 Soft Sand", "#FACCA5"], ["118 Light Beige", "#EFCEAF"], ["235 Pure Beige", "#EBBFA7"], ["125 Nude Beige", "#F7C49A"], ["220 Natural Beige", "#EAC5A0"], ["128 Warm Nude", "#EBC099"], ["130 Buff Beige", "#EAB392"], ["222 True Beige", "#E5B396"], ["230 Natural Buff", "#E8AE8A"], ["242 Light Honey", "#E1A58D"], ["238 Rich Tan", "#DBAE90"], ["310 Sun Beige", "#E1AC87"], ["228 Soft Tan", "#E0B087"], ["320 Natural Tan", "#DDA482"], ["322 Warm Honey", "#DE9F75"], ["312 Golden", "#D89878"], ["245 Classic Beige", "#C29679"], ["330 Toffee", "#CC8C65"], ["332 Golden Caramel", "#C99263"], ["335 Classic Tan", "#CA8B5F"], ["338 Spicy Brown", "#C68462"], ["334 Warm Sun", "#CC8555"], ["340 Cappuccino", "#C88350"], ["358 Latte", "#A9725A"], ["355 Coconut", "#AE6742"], ["356 Warm Coconut", "#AA663D"], ["365 Nutmeg", "#995840"], ["360 Mocha", "#9E6033"], ["362 Truffle", "#90653E"], ["370 Deep Bronze", "#8B553F"], ["368 Deep Golden", "#925730"], ["375 Java", "#76503C"], ["380 Espresso", "#5B3D33"], ["Fenty 110", "#FEDBD8"], ["Fenty 100", "#FFDEC3"], ["Fenty 105", "#FFE3B5"], ["Fenty 185", "#FED0A7"], ["Fenty 120", "#FFC8A3"], ["Fenty 160", "#FEC29E"], ["Fenty 130", "#FDCF9E"], ["Fenty 170", "#F8C1A2"], ["Fenty 145", "#FACD9C"], ["Fenty 200", "#FAC29B"], ["Fenty 140", "#F9C998"], ["Fenty 210", "#F6C29A"], ["Fenty 190", "#F6C299"], ["Fenty 260", "#EFB592"], ["Fenty 230", "#F2B38C"], ["Fenty 240", "#EEB78F"], ["Fenty 220", "#F3B389"], ["Fenty 180", "#F8B481"], ["Fenty 150", "#EDB48B"], ["Fenty 235", "#FCB471"], ["Fenty 255", "#F7B470"], ["Fenty 250", "#F3AD72"], ["Fenty 310", "#ECA572"], ["Fenty 300", "#E5A778"], ["Fenty 320", "#E8A275"], ["Fenty 330", "#ECA871"], ["Fenty 290", "#E6A776"], ["Fenty 380", "#E59C75"], ["Fenty 270", "#E69D73"], ["Fenty 280", "#E79F70"], ["Fenty 345", "#E4A673"], ["Fenty 370", "#E59E71"], ["Fenty 350", "#D79762"], ["Fenty 390", "#CD926B"], ["Fenty 360", "#CF9664"], ["Fenty 385", "#D4965E"], ["Fenty 340", "#C58D6A"], ["Fenty 440", "#C38057"], ["Fenty 420", "#CE8045"], ["Fenty 410", "#C67A4B"], ["Fenty 400", "#C67943"], ["Fenty 430", "#AB6C49"], ["Fenty 450", "#A86E4C"], ["Fenty 460", "#A6634D"], ["Fenty 445", "#AF7142"], ["Fenty 470", "#9D634A"], ["Fenty 480", "#97644E"], ["Fenty 490", "#94644C"], ["Fenty 495", "#784533"], ["Vienna", "#F5DCBA"], ["Marisol", "#F2C5A8"], ["Malta", "#EFCFA9"], ["Isla", "#ECC4A8"], ["Cairo", "#F3C7A0"], ["Maricao", "#E3C5AC"], ["Capri", "#E9C29A"], ["Martinique", "#F3C48F"], ["Bali", "#E3C09B"], ["Cebu", "#DDB088"], ["Alexandria", "#DCB189"], ["Ibiza", "#E2B075"], ["Fes", "#D4A682"], ["Bogota", "#CB9F7C"], ["Giza", "#DBA26B"], ["Ethiopia", "#D99C66"], ["Casablanca", "#D99C66"], ["Tangier", "#DD9B5F"], ["Aruba", "#DC9D5A"], ["Havana", "#D68751"], ["Savanna", "#BF7E4C"], ["Punta Cana", "#B8753E"], ["Somalia", "#B46636"], ["Nairobi", "#B26634"], ["Rio", "#B06B34"], ["Accra", "#A36335"], ["Gabon", "#9D5637"], ["Kampala", "#A35D31"], ["Burkina", "#9E542D"], ["Malawi", "#9E5426"], ["Lagos", "#90502D"], ["Dakar", "#90452A"], ["Zaria", "#8E4726"], ["Kano", "#8B4329"], ["Kenya", "#8D4525"], ["Tanzania", "#894327"], ["Togo", "#7A4129"], ["Angola", "#723A28"], ["Mali", "#613327"], ["Senegal", "#54332B"], ["Chad", "#4C2C26"], ["Sudan", "#382725"], ["Kalahari Sand", "#B47E58"], ["Truly Topaz", "#B87F54"], ["Heavenly Honey", "#A77756"], ["Au Chocolat", "#865F44"], ["Nutmeg", "#8A5E3F"], ["Warm Almond", "#86593D"], ["Hazelnut", "#895937"], ["Beautiful Bronze", "#835839"], ["Black Walnut", "#634533"], ["Suede Mocha", "#66442D"], ["Ebony Brown", "#5F4132"]],g:[[0, "MAC Studio Fix NC (amarelado)"], [26, "MAC Studio Fix NW (rosado)"], [49, "Maybelline Fit Me Matte"], [88, "Fenty Pro Filt'r"], [137, "Juvia's Place I Am Magic"], [179, "Black Opal"]]},
- corretivo:{t:'Corretivo',c:[['Claro','#FFE4CC'],['Neutro','#F6D0B4'],['Pêssego','#F8BC96'],['Salmão','#EFA583'],['Amarelo','#F4D49A'],['Médio','#D8A57C'],['Canela','#C48458'],['Caramelo','#B06C40'],['Laranja','#D8743C'],['Vermelho alaranjado','#C0542C'],['Cacau','#8C5438'],['Escuro','#704028']],g:[[0,'Tons']]},
+ sobrancelha:{t:'Sobrancelha',st:['Natural','Preenchida','Marcada'],c:[["Loiro", "#AC8C68"], ["Loiro escuro", "#8A6C50"], ["Castanho claro", "#7A5844"], ["Caramelo", "#8C5C38"], ["Castanho", "#533A2C"], ["Castanho frio", "#483832"], ["Castanho escuro", "#3C2A20"], ["Ebano", "#261A16"], ["Preto", "#140E0E"], ["Acinzentado", "#544A48"], ["Avermelhado", "#6C3A28"], ["Ruivo", "#94461E"], ["Preto suave", "#1E1614"], ["Preto azulado", "#0E1016"], ["Café intenso", "#2A1810"]],g:[[0, "Tons"], [12, "Cores intensas"]]},
+ blush:{t:'Blush',st:['Maçãs', 'Elevado', 'Draping','Bronzeado','Baixo'],c:[["Pêssego claro", "#F0A688"], ["Pêssego", "#EC9575"], ["Damasco", "#E58660"], ["Coral claro", "#F4907C"], ["Coral", "#E8756A"], ["Salmão", "#E8806C"], ["Laranja queimado", "#D06A44"], ["Tangerina", "#EC7434"], ["Rosa bebê", "#EE9AAA"], ["Rosa", "#E8798F"], ["Rosa seco", "#C87682"], ["Pink", "#E05684"], ["Rosa neon", "#F44C8C"], ["Rosé", "#CF7C7E"], ["Malva", "#B8667C"], ["Lilás", "#BC7CAC"], ["Nude", "#C4826E"], ["Caramelo", "#BC7C48"], ["Terracota", "#C06C50"], ["Canela", "#AC6048"], ["Tijolo", "#A84C38"], ["Marrom rosado", "#9C5C58"], ["Framboesa", "#C74A68"], ["Cereja", "#B83A4C"], ["Vermelho", "#C4343C"], ["Vinho", "#7E2844"], ["Ameixa", "#96466A"], ["Berry", "#A43C64"], ["Laranja vivo", "#F46414"], ["Tangerina intensa", "#E8480C"], ["Telha escura", "#983016"], ["Vermelho queimado", "#A41C18"], ["Fúcsia", "#C8147C"], ["Pink intenso", "#D81C64"], ["Uva", "#6E1C56"], ["Vinho intenso", "#5C0E26"], ["Cobre quente", "#B4521C"]],g:[[0, "Pêssegos e corais"], [8, "Rosas"], [16, "Terrosos"], [22, "Intensos"], [28, "Cores intensas"]]},
+ contorno:{t:'Contorno',c:[["Bem suave", "#BC9480"], ["Suave", "#B08268"], ["Neutro", "#A07A68"], ["Médio", "#96664E"], ["Frio", "#8A6C62"], ["Taupe", "#8C7268"], ["Bronzer", "#B87048"], ["Bronzer dourado", "#B87C40"], ["Bronzer intenso", "#A05830"], ["Escuro", "#6C4434"], ["Cacau", "#5A3426"], ["Mogno", "#54261C"], ["Café", "#442A20"], ["Espresso", "#32201A"],["Chocolate", "#4A2A1C"],["Nogueira", "#3C2418"],["Cacau frio", "#4C3430"],["Mogno escuro", "#3C1A14"],["Ébano", "#2A1812"]],g:[[0, "Tons"], [10, "Cores intensas"]]},
+ iluminador:{t:'Iluminador',c:[["Pérola", "#FFF0EA"], ["Gelo", "#EAF0FF"], ["Diamante", "#FFFFFF"], ["Champanhe", "#FFE6C4"], ["Dourado", "#FFD494"], ["Ouro rosé", "#FFC8B0"], ["Bronze", "#F0B478"], ["Cobre", "#E89C70"], ["Rosado", "#FFD8E0"], ["Pêssego", "#FFD2B8"], ["Lilás", "#E8D8FF"], ["Azulado", "#D0E4FF"], ["Ouro intenso", "#E8A83C"], ["Bronze dourado", "#C8823C"], ["Cobre intenso", "#C06430"], ["Ouro rubi", "#D0705C"], ["Âmbar", "#D89028"]],g:[[0, "Tons"], [12, "Cores intensas"]]},
+ batom:{t:'Batom',st:['Cremoso', 'Matte', 'Gloss', 'Cetim','Metálico','Tint','Degradê'],c:[["Nude claro", "#C48878"], ["Nude pêssego", "#C88470"], ["Nude", "#B87764"], ["Nude rosado", "#B5676A"], ["Nude mauve", "#A46A70"], ["Nude marrom", "#9C604E"], ["Bege", "#AC7C66"], ["Caramelo", "#A8643C"], ["Toffee", "#94562E"], ["Pêssego", "#C9705C"], ["Damasco", "#D6783C"], ["Coral", "#D05446"], ["Coral vivo", "#E4482E"], ["Salmão", "#CE6C66"], ["Terracota", "#A95440"], ["Tijolo", "#94382A"], ["Cobre", "#A65436"], ["Ferrugem", "#8C3414"], ["Laranja", "#DC4E10"], ["Rosa bebê", "#D8949E"], ["Rosa claro", "#C47886"], ["Rosa chiclete", "#DC5C8C"], ["Rosa antigo", "#AC5C68"], ["Rosa queimado", "#A44E5A"], ["Rosa pink", "#C4466C"], ["Pink choque", "#CC1E6A"], ["Fúcsia", "#C4148C"], ["Magenta", "#A61C66"], ["Vermelho cereja", "#C40E2C"], ["Vermelho", "#A51424"], ["Vermelho alaranjado", "#BC2814"], ["Vermelho rubi", "#94062A"], ["Vermelho escuro", "#80101C"], ["Cereja", "#9C0E32"], ["Sangue", "#6E060C"], ["Malva", "#99536A"], ["Malva escuro", "#7A3E56"], ["Berry", "#8F3353"], ["Framboesa", "#A8224A"], ["Vinho", "#6C1830"], ["Marsala", "#7A2E34"], ["Borgonha", "#520A22"], ["Ameixa", "#56183E"], ["Uva", "#4C1E52"], ["Lilás", "#9C649C"], ["Roxo", "#5E2470"], ["Amora", "#40102E"], ["Marrom claro", "#8E5640"], ["Marrom", "#7C4234"], ["Marrom rosado", "#80424A"], ["Chocolate", "#54261C"], ["Café", "#3E1E16"], ["Nude mocha", "#8A5444"], ["Nude chocolate", "#70402E"], ["Nude canela", "#9A5236"], ["Caramelo escuro", "#7E4420"], ["Mogno", "#66261C"], ["Tijolo escuro", "#7C2414"], ["Vermelho fogo", "#D8200E"], ["Laranja vivo", "#F0560C"], ["Pink vibrante", "#E4147A"], ["Fúcsia intenso", "#B00A82"], ["Vinho escuro", "#4A0818"], ["Ameixa escura", "#3A0C2A"], ["Roxo uva", "#541A6C"], ["Chocolate amargo", "#3C180E"]],g:[[0, "Nudes"], [9, "Corais e terracotas"], [19, "Rosas"], [28, "Vermelhos"], [35, "Vinhos e roxos"], [47, "Marrons"], [52, "Cores intensas"]]},
+ contornolabial:{t:'Lápis de boca',c:[["Nude claro", "#AC7060"], ["Nude", "#98584A"], ["Rosado", "#944652"], ["Pink", "#9C1C50"], ["Coral", "#AC3C2C"], ["Terracota", "#843A2A"], ["Vermelho", "#7C0C18"], ["Berry", "#6A1C38"], ["Vinho", "#480C1E"], ["Ameixa", "#3A0E2C"], ["Marrom", "#5A2A1E"], ["Chocolate", "#38180E"], ["Café", "#3E2016"], ["Mogno", "#54180E"], ["Cacau", "#4E2A20"], ["Ameixa escura", "#2C081C"], ["Preto café", "#24120E"]],g:[[0, "Tons"], [12, "Cores intensas"]]},
+ base:{t:'Base',c:[["NC10", "#FED7B3"], ["NC13", "#F2D7AC"], ["NC5", "#ECCFA5"], ["NC12", "#ECCDA1"], ["NC16", "#F2C898"], ["NC17", "#EFCB9B"], ["NC15", "#E0C7A9"], ["NC18", "#F1C48E"], ["NC20", "#DABD98"], ["NC25", "#D9B78E"], ["NC37", "#D3B18A"], ["NC30", "#D3B486"], ["NC35", "#CFAE82"], ["NC40", "#D1AC7F"], ["NC42", "#CFA97A"], ["NC44", "#C8A176"], ["NC27", "#D7A463"], ["NC38", "#D7A463"], ["NC45", "#C5996F"], ["NC47", "#DB8750"], ["NC46", "#D5854F"], ["NC45.5", "#CF8E53"], ["NC50", "#B58459"], ["NC55", "#B28356"], ["NC58", "#9D683B"], ["NC60", "#98572A"], ["NW10", "#E4CDB8"], ["NW13", "#E0C8AE"], ["NW15", "#E0C1A2"], ["NW18", "#DCBDA4"], ["NW20", "#DBBDA0"], ["NW25", "#D5B193"], ["NW22", "#DAB28D"], ["NW30", "#D5AD88"], ["NW33", "#D1A88A"], ["NW35", "#CFA67E"], ["NW40", "#CBA276"], ["NW43", "#C4946A"], ["NW45", "#B9845A"], ["NW44", "#B28051"], ["NW47", "#AD7B50"], ["NW46", "#B27948"], ["NW55", "#A9734E"], ["NW48", "#A77247"], ["NW50", "#9F714E"], ["NW53", "#9C5024"], ["NW58", "#744E38"], ["NW57", "#893A1B"], ["NW60", "#673023"], ["105 Fair Ivory", "#FEEDE2"], ["110 Porcelain", "#FEEDDB"], ["112 Natural Ivory", "#F6E2D5"], ["115 Ivory", "#F8D3B8"], ["122 Creamy Beige", "#F2C8B0"], ["120 Classic Ivory", "#EDCAB4"], ["124 Soft Sand", "#FACCA5"], ["118 Light Beige", "#EFCEAF"], ["235 Pure Beige", "#EBBFA7"], ["125 Nude Beige", "#F7C49A"], ["220 Natural Beige", "#EAC5A0"], ["128 Warm Nude", "#EBC099"], ["130 Buff Beige", "#EAB392"], ["222 True Beige", "#E5B396"], ["230 Natural Buff", "#E8AE8A"], ["242 Light Honey", "#E1A58D"], ["238 Rich Tan", "#DBAE90"], ["310 Sun Beige", "#E1AC87"], ["228 Soft Tan", "#E0B087"], ["320 Natural Tan", "#DDA482"], ["322 Warm Honey", "#DE9F75"], ["312 Golden", "#D89878"], ["245 Classic Beige", "#C29679"], ["330 Toffee", "#CC8C65"], ["332 Golden Caramel", "#C99263"], ["335 Classic Tan", "#CA8B5F"], ["338 Spicy Brown", "#C68462"], ["334 Warm Sun", "#CC8555"], ["340 Cappuccino", "#C88350"], ["358 Latte", "#A9725A"], ["355 Coconut", "#AE6742"], ["356 Warm Coconut", "#AA663D"], ["365 Nutmeg", "#995840"], ["360 Mocha", "#9E6033"], ["362 Truffle", "#90653E"], ["370 Deep Bronze", "#8B553F"], ["368 Deep Golden", "#925730"], ["375 Java", "#76503C"], ["380 Espresso", "#5B3D33"], ["Fenty 110", "#FEDBD8"], ["Fenty 100", "#FFDEC3"], ["Fenty 105", "#FFE3B5"], ["Fenty 185", "#FED0A7"], ["Fenty 120", "#FFC8A3"], ["Fenty 160", "#FEC29E"], ["Fenty 130", "#FDCF9E"], ["Fenty 170", "#F8C1A2"], ["Fenty 145", "#FACD9C"], ["Fenty 200", "#FAC29B"], ["Fenty 140", "#F9C998"], ["Fenty 210", "#F6C29A"], ["Fenty 190", "#F6C299"], ["Fenty 260", "#EFB592"], ["Fenty 230", "#F2B38C"], ["Fenty 240", "#EEB78F"], ["Fenty 220", "#F3B389"], ["Fenty 180", "#F8B481"], ["Fenty 150", "#EDB48B"], ["Fenty 235", "#FCB471"], ["Fenty 255", "#F7B470"], ["Fenty 250", "#F3AD72"], ["Fenty 310", "#ECA572"], ["Fenty 300", "#E5A778"], ["Fenty 320", "#E8A275"], ["Fenty 330", "#ECA871"], ["Fenty 290", "#E6A776"], ["Fenty 380", "#E59C75"], ["Fenty 270", "#E69D73"], ["Fenty 280", "#E79F70"], ["Fenty 345", "#E4A673"], ["Fenty 370", "#E59E71"], ["Fenty 350", "#D79762"], ["Fenty 390", "#CD926B"], ["Fenty 360", "#CF9664"], ["Fenty 385", "#D4965E"], ["Fenty 340", "#C58D6A"], ["Fenty 440", "#C38057"], ["Fenty 420", "#CE8045"], ["Fenty 410", "#C67A4B"], ["Fenty 400", "#C67943"], ["Fenty 430", "#AB6C49"], ["Fenty 450", "#A86E4C"], ["Fenty 460", "#A6634D"], ["Fenty 445", "#AF7142"], ["Fenty 470", "#9D634A"], ["Fenty 480", "#97644E"], ["Fenty 490", "#94644C"], ["Fenty 495", "#784533"], ["Vienna", "#F5DCBA"], ["Marisol", "#F2C5A8"], ["Malta", "#EFCFA9"], ["Isla", "#ECC4A8"], ["Cairo", "#F3C7A0"], ["Maricao", "#E3C5AC"], ["Capri", "#E9C29A"], ["Martinique", "#F3C48F"], ["Bali", "#E3C09B"], ["Cebu", "#DDB088"], ["Alexandria", "#DCB189"], ["Ibiza", "#E2B075"], ["Fes", "#D4A682"], ["Bogota", "#CB9F7C"], ["Giza", "#DBA26B"], ["Ethiopia", "#D99C66"], ["Casablanca", "#D99C66"], ["Tangier", "#DD9B5F"], ["Aruba", "#DC9D5A"], ["Havana", "#D68751"], ["Savanna", "#BF7E4C"], ["Punta Cana", "#B8753E"], ["Somalia", "#B46636"], ["Nairobi", "#B26634"], ["Rio", "#B06B34"], ["Accra", "#A36335"], ["Gabon", "#9D5637"], ["Kampala", "#A35D31"], ["Burkina", "#9E542D"], ["Malawi", "#9E5426"], ["Lagos", "#90502D"], ["Dakar", "#90452A"], ["Zaria", "#8E4726"], ["Kano", "#8B4329"], ["Kenya", "#8D4525"], ["Tanzania", "#894327"], ["Togo", "#7A4129"], ["Angola", "#723A28"], ["Mali", "#613327"], ["Senegal", "#54332B"], ["Chad", "#4C2C26"], ["Sudan", "#382725"], ["Kalahari Sand", "#B47E58"], ["Truly Topaz", "#B87F54"], ["Heavenly Honey", "#A77756"], ["Au Chocolat", "#865F44"], ["Nutmeg", "#8A5E3F"], ["Warm Almond", "#86593D"], ["Hazelnut", "#895937"], ["Beautiful Bronze", "#835839"], ["Black Walnut", "#634533"], ["Suede Mocha", "#66442D"], ["Ebony Brown", "#5F4132"], ["UOMA T4N", "#AE6E48"], ["UOMA T3N", "#AC6B49"], ["UOMA T3C", "#AD6E42"], ["UOMA T4C", "#AE6640"], ["UOMA T3W", "#AD6A3D"], ["UOMA T4W", "#AD6238"], ["UOMA T1C", "#995B38"], ["UOMA T1N", "#915A40"], ["UOMA T2C", "#8C5C3E"], ["UOMA T1W", "#89583B"], ["UOMA T2N", "#71452E"], ["UOMA T2W", "#694534"], ["Fenty H110", "#FCDAD8"], ["Fenty H100", "#FDDDC2"], ["Fenty H105", "#FFE3B6"], ["Fenty H185", "#F2D0A8"], ["Fenty H120", "#F3C7A5"], ["Fenty H130", "#F1CE9F"], ["Fenty H160", "#F1C29F"], ["Fenty H170", "#EAC1A3"], ["Fenty H145", "#EECC9E"], ["Fenty H200", "#EBC19C"], ["Fenty H140", "#ECC899"], ["Fenty H210", "#E9C19C"], ["Fenty H190", "#E8C29B"], ["Fenty H220", "#E5B792"], ["Fenty H230", "#E4B793"], ["Fenty H150", "#DEB48E"], ["Fenty H180", "#E7B485"], ["Fenty H260", "#DEB08E"], ["Fenty H235", "#EAB477"], ["Fenty H240", "#DBAD84"], ["Fenty H250", "#E3B07C"], ["Fenty H255", "#E6B477"], ["Fenty H310", "#DAA475"], ["Fenty H330", "#DAA674"], ["Fenty H320", "#D6A177"], ["Fenty H290", "#D4A577"], ["Fenty H300", "#D4A477"], ["Fenty H270", "#D49C75"], ["Fenty H380", "#D29A76"], ["Fenty H280", "#D49E72"], ["Fenty H370", "#D09B74"], ["Fenty H345", "#D1A16F"], ["Fenty H360", "#C2986B"], ["Fenty H350", "#C69666"], ["Fenty H420", "#C59264"], ["Fenty H385", "#C49663"], ["Fenty H340", "#AC7D5A"], ["Fenty H390", "#B07C52"], ["Fenty H410", "#B2784D"], ["Fenty H440", "#AB754D"], ["Fenty H400", "#B17646"], ["Fenty H460", "#9A6956"], ["Fenty H450", "#9C7153"], ["Fenty H430", "#9E6F50"], ["Fenty H445", "#A1744B"], ["Fenty H470", "#946B55"], ["Fenty H480", "#7D543E"], ["Fenty H490", "#7B553D"], ["Fenty H495", "#734F40"]],g:[[0, "MAC Studio Fix NC (amarelado)"], [26, "MAC Studio Fix NW (rosado)"], [49, "Maybelline Fit Me Matte"], [88, "Fenty Pro Filt'r"], [137, "Juvia's Place I Am Magic"], [179, "Black Opal"], [190, "UOMA Say What?!"], [202, "Fenty Pro Filt'r Hydrating"]]},
+ corretivo:{t:'Corretivo',c:[['Claro','#FFE4CC'],['Neutro','#F6D0B4'],['Pêssego','#F8BC96'],['Salmão','#EFA583'],['Amarelo','#F4D49A'],['Médio','#D8A57C'],['Canela','#C48458'],['Caramelo','#B06C40'],['Laranja','#D8743C'],['Vermelho alaranjado','#C0542C'],['Cacau','#8C5438'],['Escuro','#704028'],["Mel escuro", "#A8663C"],["Bronze", "#9C5C38"],["Castanho", "#7C4830"],["Noz", "#643824"],["Ébano", "#4C2C1E"],["Marfim", "#F6DEC8"],["Bege claro", "#EBC4A4"]],g:[[0,'Tons']]},
  pele:{t:'Pele lisa'}
 };
 const find=(k,n)=>CATS[k].c.findIndex(x=>x[0]===n);
@@ -112,11 +112,25 @@ const LOOKS={
  'Pink delicado':base_({sombra:L('sombra','Rosa seco',65),delineador:L('delineador','Marrom',80),rimel:L('rimel','Preto',85,3),blush:L('blush','Rosa',55,1),batom:L('batom','Rosa queimado',75,2),iluminador:L('iluminador','Rosado',55)}),
  'Noite':base_({sombra:L('sombra','Preto',55,1),delineador:L('delineador','Preto',100,2),rimel:L('rimel','Preto',100,5),blush:L('blush','Marrom rosado',35,1),batom:L('batom','Nude mauve',80,1),iluminador:L('iluminador','Champanhe',55),contorno:L('contorno','Médio',50)}),
  'Azul e prata':base_({sombra:L('sombra','Azul noite',70,4),delineador:L('delineador','Azul marinho',100,1),rimel:L('rimel','Preto',90,4),blush:L('blush','Rosa seco',35),batom:L('batom','Rosa antigo',75,3),iluminador:L('iluminador','Gelo',60)}),
- 'Cobre radiante':base_({sombra:L('sombra','Cobre intenso',75,2),delineador:L('delineador','Preto',95,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Cobre quente',45),batom:L('batom','Nude canela',80,2),iluminador:L('iluminador','Ouro intenso',60)}),
- 'Vinho e ouro':base_({sombra:L('sombra','Ouro vivo',70,2),delineador:L('delineador','Preto',95,1),rimel:L('rimel','Preto',90,5),blush:L('blush','Vinho intenso',40),batom:L('batom','Vinho escuro',90,1),contornolabial:L('contornolabial','Café',55),iluminador:L('iluminador','Bronze dourado',60)}),
- 'Nude chocolate':base_({sombra:L('sombra','Bronze escuro',70,1),delineador:L('delineador','Preto',90,1),rimel:L('rimel','Preto',90,1),blush:L('blush','Telha escura',40),batom:L('batom','Nude mocha',85),contornolabial:L('contornolabial','Café',65),iluminador:L('iluminador','Âmbar',55)}),
  'Prata':base_({sombra:L('sombra','Chumbo',70,1),delineador:L('delineador','Preto',90,1),rimel:L('rimel','Preto',90,2),blush:L('blush','Rosa',30),batom:L('batom','Malva',75,3),iluminador:L('iluminador','Gelo',55),contorno:L('contorno','Neutro',35)})
 };
+const DEEP_LOOKS=(()=>{
+  const lk=(sh,sha,bl,bla,bt,bta,hi,hia,more={})=>base_({sombra:L('sombra',sh,sha),rimel:L('rimel','Preto',70),blush:L('blush',bl,bla),batom:L('batom',bt,bta),iluminador:L('iluminador',hi,hia),...more});
+  const fine={delineador:L('delineador','Preto',80)},wing={delineador:L('delineador','Preto',90,1)};
+  return{
+  'Nude clássico':lk('Chocolate',45,'Canela',24,'Nude chocolate',68,'Bronze dourado',28,{...fine,contornolabial:L('contornolabial','Cacau',40)}),
+  'Azul marinho':lk('Azul noite',50,'Canela',22,'Nude mocha',65,'Bronze dourado',28,wing),
+  'Dourado':lk('Ouro velho',50,'Cobre quente',24,'Nude canela',62,'Ouro intenso',28,fine),
+  'Vermelho':lk('Caramelo',34,'Telha escura',20,'Vermelho escuro',78,'Âmbar',26,wing),
+  'Rosé':lk('Rosé gold',38,'Vermelho queimado',20,'Malva escuro',65,'Ouro rubi',26,fine),
+  'Marsala':lk('Marsala',48,'Vinho intenso',24,'Marsala',68,'Ouro rubi',24,{...fine,contornolabial:L('contornolabial','Mogno',35)}),
+  'Terracota':lk('Terracota',45,'Telha escura',26,'Tijolo escuro',66,'Âmbar',28,fine),
+  'Natural':lk('Caramelo',28,'Canela',18,'Nude canela',40,'Âmbar',24),
+  'Pink delicado':lk('Mogno',32,'Pink intenso',18,'Berry',55,'Ouro rubi',24,fine),
+  'Noite':lk('Expresso',58,'Vinho intenso',24,'Vinho escuro',80,'Bronze dourado',30,{...wing,rimel:L('rimel','Preto',85,2)}),
+  'Azul e prata':lk('Azul noite',52,'Uva',20,'Nude mocha',60,'Ouro rubi',26,wing),
+  'Prata':lk('Chumbo',45,'Uva',20,'Ameixa',65,'Ouro rubi',26,wing)};
+})();
 let full=false,liner=[null,null],state={},tab='sombra',src,W,H,pts,base,ref,lipL,out,zoom=true,showBefore=false,adjust=false,cache={},lookName='';
 const shift={e0:[0,0],e1:[0,0],m:[0,0]};
 const view=$('#view'),vx=view.getContext('2d');
@@ -132,7 +146,22 @@ const nameOf=(k,s)=>!CATS[k].c?'':s.c===999?'cor própria':CATS[k].c[s.c][0];
 const active=k=>{const s=state[k];return s&&s.a>0&&(s.c>=0||k==='pele')};
 function el(p,tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;p.appendChild(e);return e}
 const copy=o=>JSON.parse(JSON.stringify(o));
-function mine(st){if(has()&&st.delineador)st.delineador.s=4;return st}
+const SKINNY={base:[-8,13,16],corretivo:[-8,19,5],contorno:[-34,-5,6],iluminador:[-10,42,6]}; // lightness below, above, minimum choices
+const hexL=h=>lab(hex(h)).L,limits={};
+function allowed(k){
+  if(!SKINNY[k]||typeof reading==='undefined'||!reading)return null;
+  const S=reading.pickedLevel!=null?hexL(SKIN[reading.pickedLevel][1]):hexL(reading.skin),key=k+Math.round(S);
+  if(!limits[key]){const[lo,hi,min]=SKINNY[k],all=CATS[k].c.map((x,i)=>[i,hexL(x[1])]);let ok=all.filter(([,l])=>l>=S+lo&&l<=S+hi);
+    if(ok.length<min)ok=all.sort((a,b)=>Math.abs(a[1]-S-(lo+hi)/2)-Math.abs(b[1]-S-(lo+hi)/2)).slice(0,min);
+    limits[key]=new Set(ok.map(o=>o[0]))}
+  return limits[key];
+}
+function fit(st){ // swap any skin shade that belongs to a very different tone for the closest suitable one
+  for(const k in SKINNY){const s=st[k],ok=allowed(k);if(!s||!ok||s.c<0||ok.has(s.c))continue;
+    const want=hexL(s.c===999?s.hex:CATS[k].c[s.c][1]);s.c=[...ok].sort((a,b)=>Math.abs(hexL(CATS[k].c[a][1])-want)-Math.abs(hexL(CATS[k].c[b][1])-want))[0]}
+  return st;
+}
+function mine(st){if(has()&&st.delineador)st.delineador.s=4;return fit(st)}
 const snap=()=>({state:copy(state),lookName});
 function bar(){$('#undo').disabled=!history_.length;$('#redo').disabled=!redo_.length;$('#clear').disabled=!Object.keys(state).some(active)}
 function remember(){history_.push(snap());if(history_.length>40)history_.shift();redo_=[];$('#undo').disabled=false;$('#redo').disabled=true;$('#clear').disabled=false}
@@ -167,23 +196,25 @@ function editor(){
   if(st.dataset.k!==key){st.textContent='';st.dataset.k=key;
     let list=(C.st||[]).map((n,i)=>[n,i]);
     if(tab==='delineador'){list=list.filter(x=>x[1]!==4);if(has())list.unshift(['Meu traço',4])}
-    list.forEach(([n,i])=>{const b=el(st,'button','card');b.dataset.i=i;el(b,'canvas').width=1;el(b,'span','',n);b.onclick=()=>{remember();const s=sel(tab);s.s=i;if(s.c<0)s.c=0;if(!s.a)s.a=70;changed()}})}
+    list.forEach(([n,i])=>{const b=el(st,'button','card');b.dataset.i=i;el(b,'canvas').width=1;el(b,'span','',n);b.onclick=()=>{remember();const s=sel(tab);s.s=i;if(s.c<0)s.c=src&&allowed(tab)?[...allowed(tab)][0]:0;if(!s.a)s.a=70;changed()}})}
   [...st.children].forEach(b=>b.classList.toggle('sel',active(tab)&&s.s===+b.dataset.i));
   $('#hs').hidden=st.hidden=!C.st;$('#hc').hidden=co.hidden=!C.c;
   const note=$('#note');
   note.textContent=tab==='delineador'&&src?(has()?'Reconheci o delineado da foto. "Meu traço" só reforça e muda a cor por cima dele.':'Não identifiquei delineado na foto, então os estilos desenham um traço novo.')
-    :tab==='base'?'Cores de amostra de loja. A luz da foto muda o tom, então confirme na pele antes de comprar.':tab==='pele'?'Suaviza textura e uniformiza a pele.':'';
+    :tab==='base'?'Só aparecem os tons próximos da sua pele. Cores de amostra de loja. A luz da foto muda o tom, então confirme na pele antes de comprar.':tab==='pele'?'Suaviza textura e uniformiza a pele.':'';
   note.hidden=!note.textContent;
   co.textContent='';
   if(C.c){
     const sw=(name,color,on,f)=>{const b=el(co,'button','sw'+(on?' sel':'')),d=el(b,'b',color?'':'none',color?'':'✕');if(color)d.style.background=color;el(b,'span','',name);b.onclick=()=>{remember();f();changed()}};
     const pick=i=>()=>{s.c=i;if(!s.a)s.a=tab==='base'?60:70};
-    if(tab==='base'&&src){el(co,'h4','','Mais próximos do tom da sua foto');closest(8).forEach(i=>sw(C.c[i][0],C.c[i][1],false,pick(i)))}
+    if(tab==='base'&&src){el(co,'h4','','Mais próximos do tom da sua foto');closest(allowed('base')?allowed('base').size:99).filter(i=>!allowed('base')||allowed('base').has(i)).slice(0,8).forEach(i=>sw(C.c[i][0],C.c[i][1],false,pick(i)))}
     const rec=season!=null&&tones(season)[tab];
-    if(rec&&src){el(co,'h4','','Da sua cartela ('+SEASONS[season][0]+')');rec.forEach(n=>{const i=find(tab,n);if(i>=0)sw(n,C.c[i][1],false,pick(i))})}
-    C.c.forEach(([n,h],i)=>{const fam=C.g.find(g=>g[0]===i);if(fam)el(co,'h4','',fam[1]);sw(n,h,s.c===i,pick(i))});
+    if(rec&&src){el(co,'h4','','Da sua cartela ('+SEASONS[season][0]+')');rec.forEach(n=>{const i=find(tab,n);if(i>=0&&(!allowed(tab)||allowed(tab).has(i)))sw(n,C.c[i][1],false,pick(i))})}
+    const ok=src?allowed(tab):null;let family='';
+    C.c.forEach(([n,h],i)=>{if(ok&&!ok.has(i))return;const fam=[...C.g].reverse().find(g=>g[0]<=i);if(fam&&fam[1]!==family){family=fam[1];el(co,'h4','',family)}sw(n,h,s.c===i,pick(i))});
+    if(!ok){
     const lab=el(co,'label','sw'+(s.c===999?' sel':'')),d=el(lab,'b','any');if(s.c===999)d.style.background=s.hex;el(lab,'span','','Outra cor');
-    const inp=el(lab,'input');inp.type='color';inp.value=s.hex||'#b5676a';inp.onchange=()=>{remember();s.hex=inp.value;s.c=999;if(!s.a)s.a=70;changed()};
+    const inp=el(lab,'input');inp.type='color';inp.value=s.hex||'#b5676a';inp.onchange=()=>{remember();s.hex=inp.value;s.c=999;if(!s.a)s.a=70;changed()};}
   }
   $('#title').textContent=C.t+(C.c?(s.c<0?' · nenhum':' · '+nameOf(tab,s)):'');
   const shown=active(tab)?s.a:0;$('#amt').value=shown;$('#pct').textContent=shown+'%';
@@ -191,7 +222,7 @@ function editor(){
   pane.scrollTop=keep;st.scrollLeft=sx;shownTab=tab;
 }
 let raf=0,later=0,dragging=false;
-$('#amt').oninput=e=>{if(!dragging){remember();dragging=true}const s=sel(tab);s.a=+e.target.value;$('#pct').textContent=s.a+'%';if(tab==='pele')s.c=0;else if(s.c<0)s.c=tab==='base'&&src?closest(1)[0]:0;lookName='';if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+$('#amt').oninput=e=>{if(!dragging){remember();dragging=true}const s=sel(tab);s.a=+e.target.value;$('#pct').textContent=s.a+'%';if(tab==='pele')s.c=0;else if(s.c<0)s.c=src&&allowed(tab)?(tab==='base'?closest(99).find(i=>allowed(tab).has(i)):[...allowed(tab)][0]):0;lookName='';if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 $('#amt').onchange=()=>{dragging=false;ui();thumbsStyles()};
 $('#remove').onclick=()=>{remember();const s=sel(tab);s.c=-1;if(tab==='pele')s.a=0;changed()};
 $('#clear').onclick=()=>{remember();state={};lookName='Sem maquiagem';ui();render();thumbsStyles();toast('Maquiagem removida. Toque em Desfazer para voltar.')};
@@ -262,7 +293,7 @@ async function load(file){
     sample();F=frame();liner=EYES.map(S=>findWing(eye(S)));
     if(state.delineador&&state.delineador.s===4&&!has())state.delineador.s=1;
     if(has()&&state.delineador)state.delineador.s=4;
-    $('#styles').dataset.k='';history_=[];redo_=[];document.body.classList.add('ready');
+    $('#styles').dataset.k='';history_=[];redo_=[];zoomReset();document.body.classList.add('ready');
     out=document.createElement('canvas');out.width=W;out.height=H;
     $('#empty').style.display='none';view.style.display='block';
     ui()
@@ -531,6 +562,7 @@ function draw(){
   F=F||frame();
   const kind=adjust?'rosto':full?'foto':group==='Visuais'?'rosto':(FOCUS[tab]||'rosto');
   crop=area(kind);
+  if(draw.kind!==kind){draw.kind=kind;zoomReset()}
   if(kind!=='foto'){const st=$('#stage'),R=st.clientWidth/(st.clientHeight||1);let{x,y,w,h}=crop;const cx=x+w/2,cy=y+h/2;
     if(w/h>R)h=w/R;else w=h*R;const k=Math.min(1,W/w,H/h);w*=k;h*=k;crop={x:Math.max(0,Math.min(W-w,cx-w/2)),y:Math.max(0,Math.min(H-h,cy-h/2)),w,h}}
   $('#full').textContent=full?'Aproximar':'Foto inteira';
@@ -541,12 +573,37 @@ function draw(){
 const handles=()=>[['e0',mid([P(33,'e0'),P(133,'e0')])],['e1',mid([P(263,'e1'),P(362,'e1')])],['m',mid([P(61,'m'),P(291,'m')])]];
 let drag=null;
 const pos=e=>{const r=view.getBoundingClientRect();return[crop.x+(e.clientX-r.left)*crop.w/r.width,crop.y+(e.clientY-r.top)*crop.h/r.height]};
-view.onpointerdown=e=>{if(!adjust)return;const p=pos(e),h=handles().map(([g,q])=>[g,len(sub(p,q))]).sort((a,b)=>a[1]-b[1])[0];
-  if(h[1]<F.u*.6){drag={g:h[0],from:p,start:[...shift[h[0]]]};view.setPointerCapture(e.pointerId)}};
-view.onpointermove=e=>{if(!drag)return;const d=sub(pos(e),drag.from);shift[drag.g]=add(drag.start,d);cache={skin:cache.skin};jobL++;jobS++;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
-view.onpointerup=view.onpointercancel=()=>{if(drag){drag=null;thumbsLooks();thumbsStyles()}};
+const Z={s:1,x:0,y:0},fingers=new Map();let pinch=null,tap=0,moved=0;
+function zoomApply(){const st=$('#stage');Z.s=Math.max(1,Math.min(5,Z.s));
+  Z.x=Math.max(st.clientWidth*(1-Z.s),Math.min(0,Z.x));Z.y=Math.max(st.clientHeight*(1-Z.s),Math.min(0,Z.y));
+  view.style.transform=Z.s>1?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:''}
+function zoomReset(){Z.s=1;Z.x=Z.y=0;view.style.transform=''}
+const spot=e=>{const r=$('#stage').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function zoomAt(p,s){const k=Math.max(1,Math.min(5,s))/Z.s;Z.x=p[0]-(p[0]-Z.x)*k;Z.y=p[1]-(p[1]-Z.y)*k;Z.s*=k;zoomApply()}
+const two=()=>{const[a,b]=[...fingers.values()];return{m:[(a[0]+b[0])/2,(a[1]+b[1])/2],d:Math.hypot(a[0]-b[0],a[1]-b[1])||1}};
+function dragEnd(){if(drag){drag=null;thumbsLooks();thumbsStyles()}}
+view.onpointerdown=e=>{
+  view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,spot(e));
+  if(fingers.size===2){dragEnd();pinch=two();moved=99;return}
+  moved=0;
+  if(adjust){const p=pos(e),h=handles().map(([g,q])=>[g,len(sub(p,q))]).sort((a,b)=>a[1]-b[1])[0];
+    if(h[1]<F.u*.6)drag={g:h[0],from:p,start:[...shift[h[0]]]}}
+};
+view.onpointermove=e=>{
+  if(!fingers.has(e.pointerId))return;const was=fingers.get(e.pointerId),now=spot(e);fingers.set(e.pointerId,now);
+  moved+=Math.hypot(now[0]-was[0],now[1]-was[1]);
+  if(fingers.size>=2&&pinch){const t=two();Z.x+=t.m[0]-pinch.m[0];Z.y+=t.m[1]-pinch.m[1];zoomAt(t.m,Z.s*t.d/pinch.d);pinch=t;return}
+  if(drag){const d=sub(pos(e),drag.from);shift[drag.g]=add(drag.start,d);cache={skin:cache.skin};jobL++;jobS++;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()});return}
+  if(Z.s>1){Z.x+=now[0]-was[0];Z.y+=now[1]-was[1];zoomApply()}
+};
+view.onpointerup=view.onpointercancel=e=>{
+  if(!fingers.delete(e.pointerId))return;if(fingers.size<2)pinch=null;
+  if(!drag&&!fingers.size&&moved<8&&!adjust&&e.type==='pointerup'){const t=Date.now();if(t-tap<320){if(Z.s>1)zoomReset();else zoomAt(spot(e),2.5);tap=0}else tap=t}
+  dragEnd();
+};
+view.addEventListener('wheel',e=>{e.preventDefault();zoomAt(spot(e),Z.s*(e.deltaY<0?1.15:.87))},{passive:false});
 function adjustOff(){if(adjust)$('#adj').onclick()}
-$('#adj').onclick=()=>{if(!src)return say('Escolha uma foto primeiro.');adjust=!adjust;$('#adj').classList.toggle('on',adjust);$('#done').hidden=!adjust;view.style.touchAction=adjust?'none':'pan-y';say(adjust&&src?'Arraste os círculos para encaixar olhos e boca.':'');draw()};
+$('#adj').onclick=()=>{if(!src)return say('Escolha uma foto primeiro.');adjust=!adjust;$('#adj').classList.toggle('on',adjust);$('#done').hidden=!adjust;say(adjust&&src?'Arraste os círculos para encaixar olhos e boca.':'');draw()};
 $('#full').onclick=()=>{full=!full;draw()};
 const B=$('#before'),hold=v=>{showBefore=v;draw()};
 B.onpointerdown=()=>hold(true);B.onpointerup=B.onpointerleave=B.onpointercancel=()=>hold(false);
@@ -585,12 +642,22 @@ const SEASONS=[
  'Prata,Azul cobalto,Preto,Pérola|Vermelho,Pink choque,Fúcsia,Vermelho cereja|Pink,Rosa neon,Cereja|Gelo|Preto']
 ];
 const hexList=s=>s.split(';').map(x=>{const i=x.lastIndexOf(' ');return[x.slice(0,i),x.slice(i+1)]});
-const DEEP={ // sombra|batom|blush|iluminador|delineador, for brown and black skin
-  w:'Ouro vivo,Cobre intenso,Bronze escuro,Laranja ouro|Nude canela,Tijolo escuro,Vermelho fogo,Nude mocha|Laranja vivo,Cobre quente,Telha escura|Ouro intenso|Preto',
-  n:'Ouro vivo,Bronze escuro,Rubi,Cobre intenso|Nude mocha,Vinho escuro,Vermelho fogo,Mogno|Vermelho queimado,Telha escura,Pink intenso|Bronze dourado|Preto',
-  c:'Roxo intenso,Rubi,Azul elétrico,Chumbo|Ameixa escura,Pink vibrante,Vinho escuro,Fúcsia intenso|Fúcsia,Uva,Pink intenso|Ouro rubi|Preto'};
-const tones=n=>{const s=SEASONS[n],deep=reading&&reading.level>=3,src_=deep?DEEP[s[1]>.2?'w':s[1]<-.2?'c':'n']:s[6];
-  const[sombra,batom,blush,iluminador,delineador]=src_.split('|').map(x=>x.split(','));return{sombra,batom,blush,iluminador,delineador}};
+// the 12 palettes are the same for everyone; only the makeup shades change with the depth of the skin
+const DEEP_MAKEUP=[ // sombra|batom|blush|iluminador|delineador, in the order of SEASONS
+ 'Caramelo,Mel,Ouro velho,Cobre|Nude canela,Caramelo escuro,Tijolo,Terracota|Canela,Cobre quente,Damasco|Ouro intenso|Preto',
+ 'Caramelo,Ouro velho,Cobre,Bronze escuro|Nude canela,Tijolo escuro,Ferrugem,Vermelho alaranjado|Cobre quente,Telha escura,Laranja queimado|Ouro intenso|Preto',
+ 'Caramelo,Cobre intenso,Bronze escuro,Chocolate|Nude canela,Vermelho fogo,Tijolo escuro,Vermelho rubi|Telha escura,Cobre quente,Vermelho queimado|Bronze dourado|Preto',
+ 'Caramelo,Rosé gold,Mogno,Chocolate|Nude mocha,Malva escuro,Rosa queimado,Berry|Canela,Marrom rosado,Berry|Ouro rubi|Preto',
+ 'Mogno,Ameixa,Marsala,Azul noite|Nude chocolate,Berry,Vinho,Ameixa|Vinho intenso,Berry,Uva|Ouro rubi|Preto',
+ 'Chocolate,Marsala,Mogno,Taupe|Nude mocha,Malva escuro,Marsala,Marrom rosado|Marrom rosado,Canela,Vinho intenso|Ouro rubi|Preto',
+ 'Caramelo,Chocolate,Mogno,Bronze escuro|Nude mocha,Nude canela,Marrom rosado,Terracota|Canela,Marrom rosado,Tijolo|Âmbar|Preto',
+ 'Bronze escuro,Terracota,Cobre,Chocolate|Nude canela,Tijolo escuro,Mogno,Caramelo escuro|Telha escura,Cobre quente,Canela|Bronze dourado|Preto',
+ 'Chocolate,Mogno,Bronze escuro,Expresso|Nude chocolate,Mogno,Vermelho escuro,Chocolate|Telha escura,Vermelho queimado,Canela|Bronze dourado|Preto',
+ 'Chocolate,Marsala,Mogno,Expresso|Nude chocolate,Vinho escuro,Vermelho escuro,Ameixa escura|Vinho intenso,Telha escura,Uva|Ouro rubi|Preto',
+ 'Mogno,Ameixa,Azul noite,Chumbo|Nude chocolate,Ameixa,Cereja,Vinho escuro|Uva,Vinho intenso,Berry|Ouro rubi|Preto',
+ 'Chocolate,Azul noite,Roxo,Expresso|Nude mocha,Vermelho rubi,Fúcsia intenso,Vinho escuro|Vinho intenso,Pink intenso,Vermelho queimado|Ouro rubi|Preto'];
+const isDeep=()=>!!reading&&reading.level>=3;
+const tones=n=>{const[sombra,batom,blush,iluminador,delineador]=(isDeep()?DEEP_MAKEUP[n]:SEASONS[n][6]).split('|').map(x=>x.split(','));return{sombra,batom,blush,iluminador,delineador}};
 let season=null,reading=null;
 
 function lab([r,g,b]){const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};r=f(r);g=f(g);b=f(b);
@@ -650,7 +717,8 @@ function classify(r){
   r.level=r.pickedLevel!=null?r.pickedLevel:skinLevel(r.skin);
   r.temp=r.answer!=null?r.answer:clamp((hue-53)/16+Math.max(0,Hh.b-4)/40);
   // the skin leads; hair and eyes only fine-tune
-  r.depth=clamp([-1,-.7,-.2,.35,.8,1][r.level]*.65+clamp((40-Hh.L)/25)*.22+clamp((35-Ey.L)/18)*.13);
+  r.depth=r.level<3?clamp([-1,-.7,-.2][r.level]*.65+clamp((40-Hh.L)/25)*.22+clamp((35-Ey.L)/18)*.13)
+    :clamp(clamp((42-S.L)/13)*.65+clamp((22-Hh.L)/14)*.2+clamp((22-Ey.L)/12)*.15);
   const diff=Math.abs(S.L-(Hh.L*.7+Ey.L*.3));r.contrast=diff>45?'Alto':diff>25?'Médio':'Baixo';
   r.clarity=clamp((diff-[48,45,38,30,22,18][r.level])/18);
   return r;
@@ -662,8 +730,15 @@ const words=r=>({t:r.temp>.3?'Quente':r.temp<-.3?'Frio':'Neutro',c:r.contrast});
 function suggested(){
   if(season==null)return{};
   const t=tones(season),o={},pick=(k,n,a,s=0)=>({c:Math.max(0,find(k,n)),a,s}),bz=SEASONS[season][1]>0;
+  if(isDeep()){ // soft on purpose: depth comes from the shade, not from heavy application
+    const d=(sh,bt,bl,sha,bta,bla,hia,extra={})=>mine({pele:{c:0,a:40,s:0},sombra:pick('sombra',t.sombra[sh],sha),rimel:pick('rimel','Preto',65),blush:pick('blush',t.blush[bl],bla),batom:pick('batom',t.batom[bt],bta),iluminador:pick('iluminador',t.iluminador[0],hia),...extra});
+    o['Sua cartela: leve']=d(0,0,0,30,45,18,22);
+    o['Sua cartela: madrinha']=d(1,1,1,52,72,28,32,{delineador:pick('delineador','Preto',80)});
+    o['Sua cartela: noite']=d(2,2,2,55,75,26,32,{sombra:pick('sombra',t.sombra[2],55,1),delineador:pick('delineador','Preto',90,1),rimel:pick('rimel','Preto',80,2)});
+    return o;
+  }
   const soft=reading&&reading.level<=1?.9:1,mk=(sh,bt,bl,shs,sha,bta,lashes)=>mine({pele:{c:0,a:45,s:0},sombra:pick('sombra',t.sombra[sh],sha,shs),delineador:pick('delineador',t.delineador[0],90,1),rimel:pick('rimel','Preto',80,lashes),
-    blush:pick('blush',t.blush[bl],Math.round((reading&&reading.level>=3?50:40)*soft)),batom:pick('batom',t.batom[bt],bta),iluminador:pick('iluminador',t.iluminador[0],50),contorno:pick('contorno',reading&&reading.level>=4?'Espresso':reading&&reading.level===3?'Cacau':bz?'Bronzer':'Neutro',35)});
+    blush:pick('blush',t.blush[bl],Math.round(40*soft)),batom:pick('batom',t.batom[bt],bta),iluminador:pick('iluminador',t.iluminador[0],50),contorno:pick('contorno',bz?'Bronzer':'Neutro',35)});
   o['Sua cartela: leve']=mk(0,0,0,0,60,60,1);o['Sua cartela: madrinha']=mk(1,1,1,2,70,75,3);o['Sua cartela: noite']=mk(3,2,2,1,75,85,2);
   return o;
 }
@@ -678,7 +753,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden&&!locked())clo
 function dot(p,name,color,sub_){const d=el(p,'div','tone'),i=el(d,'i');i.style.background=color;el(d,'span','',name);if(sub_)el(d,'small','',sub_)}
 let fixing=null;
 function redraw(){const y=body.scrollTop;colorimetry();body.scrollTop=y}
-function apply(){classify(reading);season=rank(reading)[0];shownTab='';rebuildLooks();redraw()}
+function apply(){classify(reading);fit(state);season=rank(reading)[0];shownTab='';rebuildLooks();redraw()}
 function colorimetry(){
   open_('Sua colorimetria');
   const r=reading,w=words(r),s=SEASONS[season],order=rank(r);
@@ -706,12 +781,13 @@ function colorimetry(){
   for(const k in label){el(body,'h3','',label[k]);const g=el(body,'div','tones');tn[k].forEach(n=>{const i=find(k,n);if(i>=0)dot(g,n,CATS[k].c[i][1])})}
   el(body,'h3','','Não parece você? Escolha outra cartela');
   const all=el(body,'div','chips');SEASONS.forEach((x,i)=>{const b=el(all,'button',i===season?'on':'',x[0]);b.onclick=()=>{season=i;shownTab='';rebuildLooks();colorimetry()}});
-  const go_=el(body,'button','on cta','Começar a maquiagem com meus tons');
-  go_.onclick=()=>{document.body.classList.remove('locked');close_();remember();const looks=suggested();state=looks['Sua cartela: madrinha'];lookName='Sua cartela: madrinha';rebuildLooks();go('Visuais');render()};
+  const first=locked(),go_=el(body,'button','on cta',first?'Começar a maquiagem':'Voltar para a maquiagem');
+  go_.onclick=()=>{document.body.classList.remove('locked');close_();if(!first)return;state={};lookName='Sem maquiagem';history_=[];redo_=[];go('Visuais');render()};
 }
+const LIGHT_LOOKS=Object.fromEntries(Object.entries(LOOKS).filter(([n])=>n!=='Sem maquiagem'));
 function rebuildLooks(){
-  for(const n in LOOKS)if(n.startsWith('Sua cartela'))delete LOOKS[n];
-  const rest={...LOOKS},mineL=suggested();for(const n in LOOKS)delete LOOKS[n];Object.assign(LOOKS,mineL,rest);
+  const next={'Sem maquiagem':{},...suggested(),...(isDeep()?DEEP_LOOKS:LIGHT_LOOKS)};
+  for(const n in LOOKS)delete LOOKS[n];Object.assign(LOOKS,next);
   $('#looks').textContent='';ui();thumbsLooks();
 }
 function onPhoto(){
